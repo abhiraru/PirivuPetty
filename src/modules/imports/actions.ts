@@ -12,7 +12,7 @@ export type PreviewState = {
   fileName?: string;
   results?: RowResult[];
   plan?: ImportPlan;
-  done?: { createdHouseholds: number; createdCollections: number; skippedCollections: number; batchId: string };
+  done?: { createdHouseholds: number; createdPledges: number; createdPayments: number; skipped: number; notImported: number; batchId: string };
 };
 
 export async function previewImportAction(_prev: PreviewState, formData: FormData): Promise<PreviewState> {
@@ -22,10 +22,9 @@ export async function previewImportAction(_prev: PreviewState, formData: FormDat
   if (file.size > 4_000_000) return { error: "File is too large (4 MB max)." };
   if (!/\.(xlsx|csv)$/i.test(file.name)) return { error: "Use an .xlsx or .csv file." };
 
-  const defaultYear = Number(formData.get("defaultYear")) || null;
   try {
     const rows = await parseSheet(Buffer.from(await file.arrayBuffer()), file.name);
-    const results = validateRows(rows, defaultYear);
+    const results = validateRows(rows);
     const plan = await planImport(results.flatMap((r) => (r.clean ? [r.clean] : [])));
     return { fileName: file.name, results, plan };
   } catch (e) {
@@ -39,8 +38,15 @@ const cleanRowSchema = z.object({
   phone: z.string(),
   address: z.string().min(2),
   area: z.string().min(1),
+  festival: z.string().min(1),
   amountPaise: z.number().int().min(0).nullable(),
-  year: z.number().int().min(2000).max(2100).nullable(),
+  paidPaise: z.number().int().min(0),
+  method: z.enum(["CASH", "CHEQUE", "ONLINE"]).nullable(),
+  reference: z.string(),
+}).superRefine((v, ctx) => {
+  if (v.paidPaise > 0 && (v.amountPaise === null || v.paidPaise > v.amountPaise || !v.method || (v.method !== "CASH" && !v.reference))) {
+    ctx.addIssue({ code: "custom", message: "Payment details are incomplete" });
+  }
 });
 
 /** Re-validates what the browser sends back; only valid rows are imported. */
@@ -58,6 +64,7 @@ export async function confirmImportAction(_prev: PreviewState, formData: FormDat
     revalidatePath("/admin/households");
     revalidatePath("/admin/areas");
     revalidatePath("/admin/festivals");
+    revalidatePath("/admin");
     return { done };
   } catch (e) {
     return { error: (e as Error).message };

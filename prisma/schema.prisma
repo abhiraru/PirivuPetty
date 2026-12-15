@@ -162,18 +162,21 @@ model Household {
 }
 
 model Pledge {
-  id          String   @id @default(cuid())
-  festivalId  String
-  householdId String
-  amount      Int
-  note        String?
-  createdById String?
-  createdAt   DateTime @default(now())
+  id            String   @id @default(cuid())
+  festivalId    String
+  householdId   String
+  amount        Int
+  note          String?
+  createdById   String?
+  createdAt     DateTime @default(now())
+  importBatchId String?
 
-  festival  Festival  @relation(fields: [festivalId], references: [id])
-  household Household @relation(fields: [householdId], references: [id])
+  festival    Festival     @relation(fields: [festivalId], references: [id])
+  household   Household    @relation(fields: [householdId], references: [id])
+  importBatch ImportBatch? @relation(fields: [importBatchId], references: [id])
 
   @@unique([festivalId, householdId])
+  @@index([importBatchId])
 }
 
 model Collection {
@@ -280,6 +283,7 @@ model ImportBatch {
 
   households  Household[]
   collections Collection[]
+  pledges     Pledge[]
   areas       Area[]
   festivals   Festival[]
 }
