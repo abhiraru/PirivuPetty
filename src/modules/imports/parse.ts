@@ -1,7 +1,8 @@
 import ExcelJS from "exceljs";
 import { Readable } from "node:stream";
 
-export const TEMPLATE_COLUMNS = ["name", "phone", "address", "area", "amount", "year"] as const;
+export const TEMPLATE_COLUMNS = ["name", "phone", "address", "area", "amount", "paid", "payment method", "reference", "festival"] as const;
+type Col = (typeof TEMPLATE_COLUMNS)[number];
 
 export type RawRow = {
   line: number;
@@ -10,10 +11,13 @@ export type RawRow = {
   address: string;
   area: string;
   amount: string;
-  year: string;
+  paid: string;
+  method: string;
+  reference: string;
+  festival: string;
 };
 
-const ALIASES: Record<string, (typeof TEMPLATE_COLUMNS)[number]> = {
+const ALIASES: Record<string, Col> = {
   name: "name",
   "household name": "name",
   "head name": "name",
@@ -25,7 +29,20 @@ const ALIASES: Record<string, (typeof TEMPLATE_COLUMNS)[number]> = {
   street: "area",
   amount: "amount",
   "amount (rs)": "amount",
-  year: "year",
+  paid: "paid",
+  "amount paid": "paid",
+  "paid (rs)": "paid",
+  "payment method": "payment method",
+  method: "payment method",
+  mode: "payment method",
+  "payment mode": "payment method",
+  reference: "reference",
+  "txn id": "reference",
+  "transaction id": "reference",
+  "cheque no": "reference",
+  "cheque number": "reference",
+  festival: "festival",
+  "festival name": "festival",
 };
 
 function cellText(v: ExcelJS.CellValue): string {
@@ -47,20 +64,20 @@ export async function parseSheet(buffer: Buffer, fileName: string): Promise<RawR
   const sheet = wb.worksheets[0];
   if (!sheet) throw new Error("The file has no sheet.");
 
-  const colIndex: Partial<Record<(typeof TEMPLATE_COLUMNS)[number], number>> = {};
+  const colIndex: Partial<Record<Col, number>> = {};
   sheet.getRow(1).eachCell((cell, col) => {
     const key = ALIASES[cellText(cell.value).toLowerCase()];
     if (key) colIndex[key] = col;
   });
-  for (const required of ["name", "address", "area"] as const) {
+  for (const required of ["name", "address", "area", "festival"] as const) {
     if (!colIndex[required]) throw new Error(`Missing a "${required}" column in the first row.`);
   }
 
   const rows: RawRow[] = [];
   sheet.eachRow((row, line) => {
     if (line === 1) return;
-    const get = (k: (typeof TEMPLATE_COLUMNS)[number]) => (colIndex[k] ? cellText(row.getCell(colIndex[k]!).value) : "");
-    const r = { line, name: get("name"), phone: get("phone"), address: get("address"), area: get("area"), amount: get("amount"), year: get("year") };
+    const get = (k: Col) => (colIndex[k] ? cellText(row.getCell(colIndex[k]!).value) : "");
+    const r = { line, name: get("name"), phone: get("phone"), address: get("address"), area: get("area"), amount: get("amount"), paid: get("paid"), method: get("payment method"), reference: get("reference"), festival: get("festival") };
     if (Object.values({ ...r, line: "" }).some(Boolean)) rows.push(r);
   });
   if (rows.length === 0) throw new Error("The file has no data rows.");

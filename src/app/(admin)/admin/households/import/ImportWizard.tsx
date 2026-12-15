@@ -14,8 +14,10 @@ export function ImportWizard() {
         <p className="font-medium text-green-700">Import finished.</p>
         <ul className="list-disc pl-5 text-sm">
           <li>{d.createdHouseholds} households created</li>
-          <li>{d.createdCollections} past amounts recorded</li>
-          {d.skippedCollections > 0 && <li>{d.skippedCollections} skipped (that household already had an amount for that year)</li>}
+          <li>{d.createdPledges} pledges recorded</li>
+          <li>{d.createdPayments} payments recorded</li>
+          {d.skipped > 0 && <li>{d.skipped} left as they were (already had a pledge or payment)</li>}
+          {d.notImported > 0 && <li>{d.notImported} rows could not be imported</li>}
         </ul>
         <p className="text-sm">You can undo this import from the list below.</p>
       </div>
@@ -23,18 +25,20 @@ export function ImportWizard() {
   }
 
   const valid = preview.results?.flatMap((r) => (r.clean ? [r.clean] : [])) ?? [];
-  const bad = preview.results?.filter((r) => r.error) ?? [];
   const plan = preview.plan;
+  const bad = [
+    ...(preview.results?.filter((r) => r.error).map((r) => ({ line: r.line, name: r.row.name, message: r.error!, skipped: false })) ?? []),
+    ...(plan?.problems ?? []),
+  ].sort((x, y) => x.line - y.line);
+  const errors = bad.filter((p) => !p.skipped);
+  const skipped = bad.filter((p) => p.skipped);
+  const rupees = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(paise / 100);
 
   return (
     <div className="space-y-4">
       <form action={previewAction} className="grid gap-2 rounded-xl border p-3 sm:grid-cols-2 bg-card">
         <input type="file" name="file" accept=".xlsx,.csv" required className="sm:col-span-2" />
-        <label className="text-sm">
-          Year for rows without a year column (optional)
-          <input name="defaultYear" type="number" placeholder="e.g. 2025" className="mt-1 w-full rounded-xl border p-2 bg-card" />
-        </label>
-        <button disabled={previewing} className="btn btn-primary self-end">
+        <button disabled={previewing} className="btn btn-primary sm:col-span-2 sm:w-fit">
           {previewing ? "Checking..." : "Check file"}
         </button>
       </form>
@@ -43,32 +47,42 @@ export function ImportWizard() {
       {plan && (
         <div className="space-y-3">
           <div className="rounded-xl border p-3 text-sm bg-card">
-            <p className="mb-1 font-medium">{preview.fileName}: {valid.length} good rows, {bad.length} with problems</p>
+            <p className="mb-1 font-medium">{preview.fileName}: {plan.readyRows} rows ready, {errors.length} with problems{skipped.length > 0 ? `, ${skipped.length} already there` : ""}</p>
             <ul className="list-disc pl-5">
               <li>{plan.newHouseholds} new households, {plan.existingHouseholds} already exist (matched by name + address)</li>
-              <li>{plan.collectionsToCreate} past amounts to record{plan.collectionsSkipped > 0 ? `, ${plan.collectionsSkipped} skipped as already recorded` : ""}</li>
-              {plan.newAreas.length > 0 && <li>New areas will be created: {plan.newAreas.join(", ")}</li>}
-              {plan.newFestivalYears.length > 0 && <li>History will be added for years: {plan.newFestivalYears.join(", ")}</li>}
+              <li>{plan.pledges} pledges, {rupees(plan.pledgeTotal)} promised in total</li>
+              <li>{plan.promised} only promised, {plan.partial} partly paid, {plan.paid} fully paid</li>
+              <li>{plan.payments} payments to record, {rupees(plan.paidTotal)} received (collected by each area&apos;s collector, dated today)</li>
             </ul>
           </div>
 
-          {bad.length > 0 && (
+          {errors.length > 0 && (
             <div className="rounded-xl border border-red-300 p-3 text-sm bg-card">
-              <p className="mb-1 font-medium text-red-700">These rows will be skipped. Fix them in the file and upload again, or continue without them.</p>
+              <p className="mb-1 font-medium text-red-700">These rows will not be imported. Fix them in the file and upload again, or continue without them.</p>
               <ul className="max-h-60 overflow-auto">
-                {bad.map((r) => (
-                  <li key={r.line}>Row {r.line} ({r.row.name || "no name"}): {r.error}</li>
+                {errors.map((r) => (
+                  <li key={r.line}>Row {r.line} ({r.name || "no name"}): {r.message}</li>
                 ))}
               </ul>
             </div>
           )}
+          {skipped.length > 0 && (
+            <details className="rounded-xl border p-3 text-sm bg-card">
+              <summary className="cursor-pointer font-medium">{skipped.length} rows already in the app are left as they are</summary>
+              <ul className="mt-1 max-h-60 overflow-auto">
+                {skipped.map((r) => (
+                  <li key={r.line}>Row {r.line} ({r.name}): {r.message}</li>
+                ))}
+              </ul>
+            </details>
+          )}
 
-          {valid.length > 0 && (
+          {plan.readyRows > 0 && (
             <form action={confirmAction}>
               <input type="hidden" name="rows" value={JSON.stringify(valid)} />
               <input type="hidden" name="fileName" value={preview.fileName} />
               <button disabled={confirming} className="btn btn-primary">
-                {confirming ? "Importing..." : `Import ${valid.length} rows`}
+                {confirming ? "Importing..." : `Import ${plan.readyRows} rows`}
               </button>
               {result.error && <p className="mt-2 text-sm text-red-600">{result.error}</p>}
             </form>
