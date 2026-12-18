@@ -23,7 +23,7 @@ export function WelcomeHeader({ name, subtitle, children }: { name: string; subt
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
         <h1 className="text-balance text-2xl font-extrabold leading-tight tracking-tight sm:text-[28px]">{hello}</h1>
-        {sub && <p className="mt-1 text-sm text-gray-500">{sub}</p>}
+        {sub && <p className="mt-1 text-sm text-muted">{sub}</p>}
       </div>
       {children && <div className="flex flex-wrap gap-2 max-sm:w-full [&>*]:max-sm:flex-1">{children}</div>}
     </header>

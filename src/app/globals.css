@@ -1,56 +1,61 @@
 @import "tailwindcss";
 
-/* Diya design tokens. Light is the base; dark redefines the same names. */
+/* Diya 2.0 design tokens. Light is the base; dark redefines the same semantic names. */
 :root {
-  --bg: #eef3f1;
+  --bg: #f2f6f5;
   --card: #ffffff;
-  --fg: #10252a;
-  --muted: #56706f;
-  --line: #dce6e3;
-  --subtle: #f4f8f6;
-  --subtle-2: #e6efec;
-  --primary: #0d3b3e;
-  --primary-hover: #14565a;
-  --primary-fg: #f3fbf9;
-  --accent: #d9831a;
-  --link: #0d6b70;
-  --hero: #0d3b3e;
+  --fg: #0d2024;
+  --muted: #465e5d;
+  --line: #d7e2df;
+  --subtle: #f6faf8;
+  --subtle-2: #e6eeec;
+  --primary: #0b5b5e;
+  --primary-hover: #08474a;
+  --primary-fg: #ffffff;
+  --accent: #f0a93b;
+  --accent-fg: #1a1103;
+  --link: #0b5b5e;
+  --hero: #0b3f42;
   --hero-fg: #f3fbf9;
-  --hero-soft: rgba(255, 255, 255, 0.1);
-  --good: #17795a;
-  --good-bg: #d7f1e6;
-  --warn: #8f5a07;
-  --warn-bg: #fbe8c4;
-  --bad: #b2362b;
-  --bad-bg: #fbdcd8;
+  --hero-soft: rgba(255, 255, 255, 0.11);
+  --good: #116b4e;
+  --good-bg: #daf3e8;
+  --warn: #8a5300;
+  --warn-bg: #fdebc8;
+  --bad: #b42318;
+  --bad-bg: #fee4e2;
   --on-bad: #ffffff;
+  --info: #0e5a8a;
+  --info-bg: #e0f2fe;
   --radius-card: 18px;
-  --c1: #0f766e;
+  --shadow-card: 0 1px 2px rgba(13, 32, 36, 0.04), 0 4px 12px rgba(13, 32, 36, 0.03);
+  --c1: #0b5b5e;
   --c2: #d9831a;
   --c3: #4f5fd1;
   --c4: #c2456b;
   --c5: #6a9f2e;
-  --c6: #6b7c8c;
+  --c6: #5c6f7e;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #091514;
-    --card: #11221f;
-    --fg: #e6f2ef;
-    --muted: #8ba8a3;
-    --line: #1f3532;
-    --subtle: #0e1d1b;
-    --subtle-2: #183230;
+    --bg: #081211;
+    --card: #10201e;
+    --fg: #eaf4f1;
+    --muted: #94b2ad;
+    --line: #203936;
+    --subtle: #142825;
+    --subtle-2: #1b3532;
     --primary: #f2a445;
-    --primary-hover: #ffb764;
+    --primary-hover: #ffb866;
     --primary-fg: #1a1103;
     --accent: #f2a445;
+    --accent-fg: #1a1103;
     --link: #f2a445;
-    --hero: #0f3c3a;
+    --hero: #0d3436;
     --hero-fg: #f0faf7;
-    --hero-soft: rgba(255, 255, 255, 0.08);
+    --hero-soft: rgba(255, 255, 255, 0.09);
     --good: #5bd3a4;
     --good-bg: #123a2d;
     --warn: #f4c257;
@@ -58,6 +63,9 @@
     --bad: #ff9b90;
     --bad-bg: #401d19;
     --on-bad: #2a0a07;
+    --info: #7dd3fc;
+    --info-bg: #0c2d42;
+    --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.35);
     --c1: #3fc4b4;
     --c2: #f2a445;
     --c3: #8b9bff;
@@ -69,21 +77,22 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #091514;
-  --card: #11221f;
-  --fg: #e6f2ef;
-  --muted: #8ba8a3;
-  --line: #1f3532;
-  --subtle: #0e1d1b;
-  --subtle-2: #183230;
+  --bg: #081211;
+  --card: #10201e;
+  --fg: #eaf4f1;
+  --muted: #94b2ad;
+  --line: #203936;
+  --subtle: #142825;
+  --subtle-2: #1b3532;
   --primary: #f2a445;
-  --primary-hover: #ffb764;
+  --primary-hover: #ffb866;
   --primary-fg: #1a1103;
   --accent: #f2a445;
+  --accent-fg: #1a1103;
   --link: #f2a445;
-  --hero: #0f3c3a;
+  --hero: #0d3436;
   --hero-fg: #f0faf7;
-  --hero-soft: rgba(255, 255, 255, 0.08);
+  --hero-soft: rgba(255, 255, 255, 0.09);
   --good: #5bd3a4;
   --good-bg: #123a2d;
   --warn: #f4c257;
@@ -91,6 +100,9 @@
   --bad: #ff9b90;
   --bad-bg: #401d19;
   --on-bad: #2a0a07;
+  --info: #7dd3fc;
+  --info-bg: #0c2d42;
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.35);
   --c1: #3fc4b4;
   --c2: #f2a445;
   --c3: #8b9bff;
@@ -100,16 +112,20 @@
   color-scheme: dark;
 }
 
-/* Tailwind names -> tokens. The existing pages keep their class names and pick up the theme. */
+/* Tailwind names -> tokens. All pages pick up the Diya 2.0 theme automatically. */
 @theme inline {
   --font-sans: var(--font-jakarta), system-ui, sans-serif;
   --color-page: var(--bg);
   --color-card: var(--card);
   --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-subtle-2: var(--subtle-2);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-fg: var(--primary-fg);
   --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
   --color-link: var(--link);
   --color-hero: var(--hero);
   --color-hero-fg: var(--hero-fg);
@@ -121,8 +137,11 @@
   --color-bad: var(--bad);
   --color-bad-bg: var(--bad-bg);
   --color-on-bad: var(--on-bad);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
   --color-gray-50: var(--subtle);
   --color-gray-100: var(--subtle-2);
+  --color-gray-400: var(--muted);
   --color-gray-500: var(--muted);
   --color-gray-600: var(--muted);
   --color-gray-700: var(--muted);
@@ -142,26 +161,48 @@
     font-size: 15px;
     line-height: 1.5;
   }
-  input, select, textarea {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  textarea {
     background: var(--card);
     color: var(--fg);
     border: 1px solid var(--line);
     border-radius: 12px;
+    min-height: 42px;
+    padding: 8px 12px;
   }
-  input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.8; }
+  input[type="file"] {
+    background: var(--subtle);
+    color: var(--fg);
+    border: 1px dashed var(--line);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.9; }
   input:focus-visible, select:focus-visible, textarea:focus-visible,
-  button:focus-visible, a:focus-visible {
+  button:focus-visible, a:focus-visible, summary:focus-visible {
     outline: 2px solid var(--link);
     outline-offset: 2px;
   }
   button { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
-    h2 { letter-spacing: -0.01em; }
+  h1, h2, h3 { letter-spacing: -0.015em; }
   table { font-variant-numeric: tabular-nums; }
+
+  /* Prevent scroll-chaining under native modal dialogs */
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    background: rgba(8, 18, 17, 0.56);
+    backdrop-filter: blur(3px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  button, a, input, select { transition: background-color 0.15s, border-color 0.15s, color 0.15s; }
+  button, a, input, select, textarea { transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s; }
 }
 
 /* Theme button: moon while the page is light, sun while it is dark. Decided from the theme alone so there is no flash. */
@@ -174,8 +215,27 @@
 :root[data-theme="dark"] .theme-toggle .theme-sun { display: block; }
 :root[data-theme="dark"] .theme-toggle .theme-moon { display: none; }
 
-/* ---------- Buttons: every clickable thing uses these. See components/ui/btn.ts ---------- */
 @layer components {
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+  }
+
+  .field {
+    width: 100%;
+    background: var(--card);
+    color: var(--fg);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    min-height: 42px;
+    padding: 8px 12px;
+    font-size: 14px;
+    font-weight: 400;
+  }
+
+  /* Buttons: every clickable action uses these. See components/ui/btn.ts */
   .btn {
     --h: 40px;
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -188,14 +248,14 @@
   .btn:active { transform: translateY(1px); }
   .btn-primary { background: var(--primary); color: var(--primary-fg); }
   .btn-primary:hover { background: var(--primary-hover); }
-  .btn-secondary { background: var(--card); border-color: var(--line); }
+  .btn-secondary { background: var(--card); border-color: var(--line); color: var(--fg); }
   .btn-secondary:hover { background: var(--subtle-2); }
   .btn-ghost { color: var(--link); }
   .btn-ghost:hover { background: var(--subtle-2); }
   .btn-danger { background: var(--bad-bg); color: var(--bad); }
   .btn-danger:hover { box-shadow: inset 0 0 0 1px var(--bad); }
   .btn-danger-solid { background: var(--bad); color: var(--on-bad); }
-  .btn-sm { --h: 32px; padding: 0 12px; font-size: 13px; border-radius: 10px; }
+  .btn-sm { --h: 34px; padding: 0 12px; font-size: 13px; border-radius: 10px; }
   .btn-lg { --h: 48px; padding: 0 22px; font-size: 15px; }
   .btn-icon { width: var(--h); padding: 0; }
   .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
@@ -203,18 +263,26 @@
   @keyframes btn-spin { to { transform: rotate(360deg); } }
 
   /* Segmented switch for 2 to 4 short choices (radio inputs underneath, so it works in a plain GET form). */
-  .seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--subtle-2); border-radius: 12px; }
-  .seg label { position: relative; display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
-  .seg input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; }
+  .seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--subtle-2); border-radius: 12px; max-width: 100%; overflow-x: auto; }
+  .seg label { position: relative; display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
+  .seg input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; min-height: 0; }
   .seg label:has(input:checked) { background: var(--card); color: var(--fg); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
   .seg label:has(input:focus-visible) { outline: 2px solid var(--link); outline-offset: 1px; }
 }
 
-/* Phones: bigger tap targets everywhere. */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Phones: 44px+ tap targets and 16px inputs to prevent iOS auto-zoom. */
 @media (max-width: 760px) {
   .btn { --h: 44px; }
   .btn-sm { --h: 40px; }
   .seg label { height: 38px; }
-  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select { min-height: 44px; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  textarea {
+    min-height: 44px;
+    font-size: 16px;
+  }
 }
 @media (prefers-reduced-motion: reduce) { .btn { transition: none; } .btn-spinner { animation-duration: 2s; } }

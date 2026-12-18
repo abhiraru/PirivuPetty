@@ -2,8 +2,8 @@ import Link from "next/link";
 import { ChartCard, Donut, HBars, LineArea, VBars } from "@/components/charts";
 import { resolveFestival } from "@/components/ReportView";
 import { Icon } from "@/components/ui/Icon";
-import { btn } from "@/components/ui/btn";
 import { Kpi } from "@/components/ui/Kpi";
+import { btn } from "@/components/ui/btn";
 import { WelcomeHeader } from "@/components/WelcomeHeader";
 import { requireRole } from "@/lib/auth";
 import { formatINR } from "@/lib/money";
@@ -12,17 +12,18 @@ import { getOverview } from "@/modules/reports/overview";
 export default async function AdminOverview() {
   const user = await requireRole("ADMIN");
   const festival = await resolveFestival();
-  if (!festival)
+  if (!festival) {
     return (
       <div className="space-y-5">
         <WelcomeHeader name={user.name} />
-        <div className="rounded-[18px] border bg-card p-6">
+        <div className="card p-6">
           <h2 className="text-lg font-bold">Let&apos;s get started</h2>
-          <p className="mt-1 text-sm text-gray-500">Create a festival, then add areas, collectors and households.</p>
-          <Link href="/admin/festivals" className={btn("primary", "md", "mt-3")}><Icon name="plus" />Create a festival</Link>
+          <p className="mt-1 text-sm text-muted">Create a festival, then add areas, collectors and households.</p>
+          <Link href="/admin/festivals" className={btn("primary", "md", "mt-4")}><Icon name="plus" />Create a festival</Link>
         </div>
       </div>
     );
+  }
 
   const o = await getOverview(festival.id);
   const b = o.dash.balances;
@@ -36,16 +37,26 @@ export default async function AdminOverview() {
 
   return (
     <div className="space-y-5">
-      <WelcomeHeader name={user.name} subtitle={`${festival.name} · ${festival.status === "ACTIVE" ? "collection in progress" : festival.status === "CLOSED" ? "closed" : "not started"}`}>
+      <WelcomeHeader
+        name={user.name}
+        subtitle={`${festival.name} · ${festival.status === "ACTIVE" ? "Collection in progress" : festival.status === "CLOSED" ? "Closed" : "Draft"}`}
+      >
+        <Link href="/admin/households/import" className={btn("secondary")}><Icon name="upload" />Import Excel</Link>
         <Link href="/admin/reports" className={btn("primary")}><Icon name="chart" />Open reports</Link>
       </WelcomeHeader>
 
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-5" aria-label="Key figures">
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5" aria-label="Key figures">
         <Kpi label="Total fund" value={formatINR(b.netFund)} hint={`Cash ${formatINR(b.cashInHand)} · Bank ${formatINR(b.bank)}`} />
         <Kpi label="Collected" value={formatINR(b.collectedTotal)} hint={`${pct}% of ${formatINR(o.dash.pledged)} promised`} />
         <Kpi label="Other sources" value={formatINR(b.otherIncome)} hint="Interest, sponsorship..." />
         <Kpi label="Spent" value={formatINR(b.spentTotal)} hint={b.collectedTotal > 0 ? `${Math.round((b.spentTotal / b.collectedTotal) * 100)}% of collected` : undefined} />
-        <Kpi label="Still to collect" value={formatINR(o.dash.stillToCollect)} tone={o.dash.stillToCollect > 0 ? "warn" : undefined} hint={`${o.dash.pledgeCount} households promised`} />
+        <Kpi
+          label="Still to collect"
+          value={formatINR(o.dash.stillToCollect)}
+          tone={o.dash.stillToCollect > 0 ? "warn" : undefined}
+          hint={`${o.dash.pledgeCount} households promised`}
+          className="col-span-2 lg:col-span-1"
+        />
       </section>
 
       <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
@@ -72,12 +83,12 @@ export default async function AdminOverview() {
         </ChartCard>
         <ChartCard title="Needs attention">
           {alerts.length === 0 ? (
-            <p className="py-6 text-center text-sm text-gray-500">Nothing needs attention.</p>
+            <p className="py-6 text-center text-sm text-muted">Everything looks clean right now.</p>
           ) : (
-            <ul className="space-y-2 text-sm">
+            <ul className="space-y-2.5 text-sm">
               {alerts.map((x) => (
-                <li key={x.text} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl bg-warn-bg p-3 text-warn">
-                  <span>{x.text}</span>
+                <li key={x.text} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-warn-bg p-3 text-warn">
+                  <span className="min-w-0 flex-1 font-medium">{x.text}</span>
                   <Link href={x.href} className={btn("secondary", "sm")}>Review<Icon name="arrow" /></Link>
                 </li>
               ))}

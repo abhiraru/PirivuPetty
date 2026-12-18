@@ -1,6 +1,6 @@
 /** Shown the instant you switch pages, while the next page is fetched. Keeps the screen alive instead of looking frozen. */
 export function PageSkeleton() {
-  const block = "animate-pulse rounded-[18px] bg-gray-100 motion-reduce:animate-none";
+  const block = "animate-pulse rounded-[18px] bg-subtle-2 motion-reduce:animate-none";
   return (
     <div data-skeleton aria-busy="true" aria-live="polite" className="space-y-5">
       <span className="sr-only">Loading</span>
