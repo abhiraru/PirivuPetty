@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Segmented } from "@/components/ui/Segmented";
 import { db } from "@/lib/db";
-import { PAGE_SIZES } from "@/lib/pagination";
 import { formatINR } from "@/lib/money";
+import { PAGE_SIZES } from "@/lib/pagination";
 import { buildReport } from "@/modules/reports/build";
 import type { Cell, Col } from "@/modules/reports/types";
 import { applyView, filterOptions, hasDateFilter, parseView } from "@/modules/reports/view";
+import { PageHeader } from "./PageHeader";
 import { Pager } from "./Pager";
 import { PrintButton } from "./PrintButton";
 import { resolveFestival } from "./ReportView";
-import { Segmented } from "@/components/ui/Segmented";
+import { Icon } from "./ui/Icon";
+import { btn } from "./ui/btn";
 
 type SP = Record<string, string | undefined>;
 
@@ -18,8 +21,6 @@ function show(c: Col, v: Cell) {
   if (c.kind === "money" && typeof v === "number") return formatINR(v);
   return String(v);
 }
-
-const field = "rounded-xl border bg-card px-2.5 py-1.5 text-sm";
 
 /** One report with festival picker, search, dropdown and date filters, page size, per-table paging, and an Excel link that carries the same filters. */
 export async function ReportScreen({ basePath, id, searchParams }: { basePath: string; id: string; searchParams: SP }) {
@@ -34,7 +35,6 @@ export async function ReportScreen({ basePath, id, searchParams }: { basePath: s
   const tables = applyView(report.tables, view, true);
   const pathname = `${basePath}/reports/${id}`;
 
-  // Everything except page numbers, so the Excel link and the pager links keep the filters.
   const keep: SP = {};
   for (const [k, v] of Object.entries(searchParams)) if (v && !/^p\d+$/.test(k)) keep[k] = v;
   keep.festival = festival.id;
@@ -45,28 +45,36 @@ export async function ReportScreen({ basePath, id, searchParams }: { basePath: s
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
-        <Link href={`${basePath}/reports?festival=${festival.id}`} className="btn btn-secondary btn-sm">All reports</Link>
-        <div className="flex gap-4 text-sm">
+        <Link href={`${basePath}/reports?festival=${festival.id}`} className={btn("ghost", "sm", "-ml-3")}>
+          <Icon name="back" />All reports
+        </Link>
+        <div className="flex flex-wrap gap-2">
           <PrintButton />
-          <a href={exportHref} className="btn btn-secondary btn-sm">Download Excel{active ? " (filtered)" : ""}</a>
+          <a href={exportHref} className={btn("primary", "sm")}>
+            <Icon name="download" />Download Excel{active ? " (filtered)" : ""}
+          </a>
         </div>
       </div>
-      <h2 className="text-xl font-extrabold tracking-tight">{report.title}</h2>
 
-      <form className="grid gap-3 rounded-[18px] border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4 print:hidden" aria-label="Report filters">
-        <label className="text-xs font-semibold text-gray-500">Festival
-          <select name="festival" defaultValue={festival.id} className={`${field} mt-1 w-full font-normal text-fg`}>
+      <PageHeader title={report.title} subtitle={`${report.festivalName}${active ? " · filters applied" : ""}`} />
+
+      <form className="card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4 print:hidden" aria-label="Report filters">
+        <label className="text-xs font-semibold text-muted">
+          Festival
+          <select name="festival" defaultValue={festival.id} className="field mt-1">
             {festivals.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
           </select>
         </label>
         {searchable && (
-          <label className="text-xs font-semibold text-gray-500">Search
-            <input name="q" defaultValue={view.q} placeholder="Name, area, status..." className={`${field} mt-1 w-full font-normal text-fg`} />
+          <label className="text-xs font-semibold text-muted">
+            Search
+            <input name="q" defaultValue={view.q} placeholder="Name, area, status..." className="field mt-1" />
           </label>
         )}
         {options.map((o) => (
-          <label key={o.key} className="text-xs font-semibold text-gray-500">{o.label}
-            <select name={`f_${o.key}`} defaultValue={view.filters[o.key] ?? ""} className={`${field} mt-1 w-full font-normal text-fg`}>
+          <label key={o.key} className="text-xs font-semibold text-muted">
+            {o.label}
+            <select name={`f_${o.key}`} defaultValue={view.filters[o.key] ?? ""} className="field mt-1">
               <option value="">All</option>
               {o.values.map((v) => <option key={v} value={v}>{v}</option>)}
             </select>
@@ -74,44 +82,66 @@ export async function ReportScreen({ basePath, id, searchParams }: { basePath: s
         ))}
         {dates && (
           <>
-            <label className="text-xs font-semibold text-gray-500">From date
-              <input type="date" name="from" defaultValue={view.from} className={`${field} mt-1 w-full font-normal text-fg`} />
+            <label className="text-xs font-semibold text-muted">
+              From date
+              <input type="date" name="from" defaultValue={view.from} className="field mt-1" />
             </label>
-            <label className="text-xs font-semibold text-gray-500">To date
-              <input type="date" name="to" defaultValue={view.to} className={`${field} mt-1 w-full font-normal text-fg`} />
+            <label className="text-xs font-semibold text-muted">
+              To date
+              <input type="date" name="to" defaultValue={view.to} className="field mt-1" />
             </label>
           </>
         )}
-        <div className="text-xs font-semibold text-gray-500">Rows per page<div className="mt-1"><Segmented name="size" label="Rows per page" value={String(view.size)} options={PAGE_SIZES.map((n) => ({ value: String(n), label: String(n) }))} /></div></div>
-        <div className="flex items-end gap-3 sm:col-span-2 lg:col-span-1">
+        <div className="text-xs font-semibold text-muted">
+          Rows per page
+          <div className="mt-1">
+            <Segmented name="size" label="Rows per page" value={String(view.size)} options={PAGE_SIZES.map((n) => ({ value: String(n), label: String(n) }))} />
+          </div>
+        </div>
+        <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
           <button className="btn btn-primary">Apply</button>
-          <Link href={`${pathname}?festival=${festival.id}`} className="btn btn-secondary btn-sm">Reset</Link>
+          <Link href={`${pathname}?festival=${festival.id}`} className={btn("secondary", "sm")}>Reset</Link>
         </div>
       </form>
-      <p className="-mt-2 text-sm text-gray-500 print:hidden">{report.festivalName}{active ? " · filters applied" : ""}</p>
 
       {tables.map((t) => (
-        <section key={t.title} className="space-y-1">
-          <h3 className="font-bold">{t.title}</h3>
-          {t.note && <p className="text-xs text-gray-500">{t.note}</p>}
+        <section key={t.title} className="space-y-2">
+          <div>
+            <h3 className="text-base font-extrabold">{t.title}</h3>
+            {t.note && <p className="text-xs text-muted">{t.note}</p>}
+          </div>
           {t.total === 0 ? (
-            <p className="rounded-xl border bg-card p-4 text-sm text-gray-500">{active ? "Nothing matches these filters." : "Nothing to show."}</p>
+            <div className="card p-5 text-sm text-muted">{active ? "Nothing matches these filters." : "Nothing to show."}</div>
           ) : (
             <>
-              <div className="overflow-x-auto rounded-xl border bg-card">
+              <div className="card overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-gray-100">
-                    <tr>{t.cols.map((c) => <th key={c.key} className={`p-2 ${c.kind === "money" || c.kind === "int" ? "text-right" : ""}`}>{c.label}</th>)}</tr>
+                  <thead className="border-b bg-subtle text-xs font-bold uppercase tracking-wider text-muted">
+                    <tr>
+                      {t.cols.map((c) => (
+                        <th key={c.key} className={`px-4 py-3 ${c.kind === "money" || c.kind === "int" ? "text-right" : ""}`}>
+                          {c.label}
+                        </th>
+                      ))}
+                    </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="divide-y">
                     {t.rows.map((r, i) => (
-                      <tr key={i} className="border-t">
-                        {t.cols.map((c) => <td key={c.key} className={`p-2 ${c.kind === "money" || c.kind === "int" ? "text-right tabular-nums" : ""}`}>{show(c, r[c.key])}</td>)}
+                      <tr key={i} className="hover:bg-subtle/60">
+                        {t.cols.map((c) => (
+                          <td key={c.key} className={`px-4 py-2.5 ${c.kind === "money" || c.kind === "int" ? "text-right tabular-nums" : ""}`}>
+                            {show(c, r[c.key])}
+                          </td>
+                        ))}
                       </tr>
                     ))}
                     {t.totalRow && (
-                      <tr className="border-t bg-gray-50 font-semibold">
-                        {t.cols.map((c, i) => <td key={c.key} className={`p-2 ${c.kind === "money" || c.kind === "int" ? "text-right tabular-nums" : ""}`}>{i === 0 ? (active ? "Total (filtered)" : "Total") : show(c, t.totalRow![c.key] ?? null)}</td>)}
+                      <tr className="border-t bg-subtle font-extrabold">
+                        {t.cols.map((c, i) => (
+                          <td key={c.key} className={`px-4 py-3 ${c.kind === "money" || c.kind === "int" ? "text-right tabular-nums" : ""}`}>
+                            {i === 0 ? (active ? "Total (filtered)" : "Total") : show(c, t.totalRow![c.key] ?? null)}
+                          </td>
+                        ))}
                       </tr>
                     )}
                   </tbody>

@@ -1,16 +1,16 @@
 import Link from "next/link";
 import { donutSegments, linePoints, niceMax } from "@/lib/chartMath";
-import { btn } from "./ui/btn";
 import { formatINR, formatINRCompact } from "@/lib/money";
+import { btn } from "./ui/btn";
 
 export const SERIES = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)", "var(--c6)"];
 
 export function ChartCard({ title, hint, children, className = "" }: { title: string; hint?: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`min-w-0 rounded-[18px] border bg-card p-5 ${className}`}>
+    <section className={`card min-w-0 p-5 ${className}`}>
       <div className="mb-4">
-        <h3 className="font-bold">{title}</h3>
-        {hint && <p className="text-xs text-gray-500">{hint}</p>}
+        <h3 className="text-sm font-extrabold">{title}</h3>
+        {hint && <p className="text-xs text-muted">{hint}</p>}
       </div>
       {children}
     </section>
@@ -18,14 +18,14 @@ export function ChartCard({ title, hint, children, className = "" }: { title: st
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="py-8 text-center text-sm text-gray-500">{children}</p>;
+  return <p className="py-8 text-center text-sm text-muted">{children}</p>;
 }
 
 export function Legend({ items }: { items: { label: string; color: string }[] }) {
   return (
-    <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
+    <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
       {items.map((i) => (
-        <li key={i.label} className="flex items-center gap-1.5">
+        <li key={i.label} className="flex items-center gap-1.5 font-medium">
           <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: i.color }} aria-hidden />
           {i.label}
         </li>
@@ -43,13 +43,13 @@ export function HBars({ rows, series }: { rows: { label: string; values: number[
       {series.length > 1 && <Legend items={series.map((s, i) => ({ label: s, color: SERIES[i] }))} />}
       <ul className="space-y-3">
         {rows.map((r) => (
-          <li key={r.label} className="grid grid-cols-[6.5rem_1fr] items-center gap-3 text-sm sm:grid-cols-[8rem_1fr]">
+          <li key={r.label} className="grid grid-cols-[6.5rem_1fr] items-center gap-3 text-sm sm:grid-cols-[8.5rem_1fr]">
             <span className="truncate font-semibold" title={r.label}>{r.label}</span>
             <div className="space-y-1">
               {r.values.map((v, i) => (
                 <div key={i} className="flex items-center gap-2" title={`${r.label}, ${series[i]}: ${formatINR(v)}`}>
-                  <div className="h-3 rounded-full" style={{ width: `${Math.max((v / max) * 100, v > 0 ? 2 : 0)}%`, background: SERIES[i] }} />
-                  <span className="whitespace-nowrap text-xs tabular-nums text-gray-500">{formatINR(v)}</span>
+                  <div className="h-2.5 rounded-full" style={{ width: `${Math.max((v / max) * 100, v > 0 ? 2 : 0)}%`, background: SERIES[i] }} />
+                  <span className="whitespace-nowrap text-xs tabular-nums text-muted">{formatINR(v)}</span>
                 </div>
               ))}
             </div>
@@ -85,9 +85,9 @@ export function Donut({ slices, centerLabel }: { slices: { label: string; value:
           <li key={s.label} className="flex items-center justify-between gap-3">
             <span className="flex min-w-0 items-center gap-2">
               <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: SERIES[i % SERIES.length] }} aria-hidden />
-              <span className="truncate">{s.label}</span>
+              <span className="truncate font-medium">{s.label}</span>
             </span>
-            <span className="whitespace-nowrap tabular-nums text-gray-500">{formatINR(s.value)} · {Math.round((s.value / total) * 100)}%</span>
+            <span className="whitespace-nowrap text-xs font-semibold tabular-nums text-muted">{formatINR(s.value)} · {Math.round((s.value / total) * 100)}%</span>
           </li>
         ))}
       </ul>
@@ -107,14 +107,14 @@ export function VBars({ groups, series }: { groups: { label: string; values: num
           <div key={g.label} className="flex h-full min-w-0 flex-1 items-end justify-center gap-1">
             {g.values.map((v, i) => (
               <div key={i} className="relative w-full max-w-9 rounded-t-md" style={{ height: `${(v / max) * 100}%`, background: SERIES[i], minHeight: v > 0 ? 3 : 0 }} title={`${g.label}, ${series[i]}: ${formatINR(v)}`}>
-                <span className="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] tabular-nums text-gray-500">{v > 0 ? formatINRCompact(v) : ""}</span>
+                <span className="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] tabular-nums text-muted">{v > 0 ? formatINRCompact(v) : ""}</span>
               </div>
             ))}
           </div>
         ))}
       </div>
       <div className="mt-1 flex gap-3">
-        {groups.map((g) => <span key={g.label} className="min-w-0 flex-1 truncate text-center text-xs text-gray-500">{g.label}</span>)}
+        {groups.map((g) => <span key={g.label} className="min-w-0 flex-1 truncate text-center text-xs text-muted">{g.label}</span>)}
       </div>
     </div>
   );
@@ -134,23 +134,23 @@ export function LineArea({ points }: { points: { label: string; value: number }[
   const last = pts[pts.length - 1];
   return (
     <div className="overflow-x-auto">
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full min-w-[480px]" role="img" aria-label={`Cumulative collection over time, reaching ${formatINR(points[points.length - 1].value)}`}>
-      {ticks.map((t) => {
-        const y = padT + (1 - t) * (H - padT - padB);
-        return (
-          <g key={t}>
-            <line x1={padL} x2={W - 8} y1={y} y2={y} stroke="var(--line)" strokeDasharray={t === 0 ? undefined : "3 4"} />
-            <text x={padL - 6} y={y + 3} textAnchor="end" fontSize="10" fill="var(--muted)">{formatINRCompact(max * t)}</text>
-          </g>
-        );
-      })}
-      <path d={area} fill="var(--c1)" opacity="0.14" />
-      <path d={line} fill="none" stroke="var(--c1)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={last.x} cy={last.y} r="4.5" fill="var(--c1)" stroke="var(--card)" strokeWidth="2" />
-      {xs.map((i) => (
-        <text key={i} x={pts[i].x} y={H - 5} textAnchor={i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"} fontSize="10" fill="var(--muted)">{points[i].label}</text>
-      ))}
-    </svg>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full min-w-[480px]" role="img" aria-label={`Cumulative collection over time, reaching ${formatINR(points[points.length - 1].value)}`}>
+        {ticks.map((t) => {
+          const y = padT + (1 - t) * (H - padT - padB);
+          return (
+            <g key={t}>
+              <line x1={padL} x2={W - 8} y1={y} y2={y} stroke="var(--line)" strokeDasharray={t === 0 ? undefined : "3 4"} />
+              <text x={padL - 6} y={y + 3} textAnchor="end" fontSize="10" fill="var(--muted)">{formatINRCompact(max * t)}</text>
+            </g>
+          );
+        })}
+        <path d={area} fill="var(--c1)" opacity="0.14" />
+        <path d={line} fill="none" stroke="var(--c1)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+        <circle cx={last.x} cy={last.y} r="4.5" fill="var(--c1)" stroke="var(--card)" strokeWidth="2" />
+        {xs.map((i) => (
+          <text key={i} x={pts[i].x} y={H - 5} textAnchor={i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"} fontSize="10" fill="var(--muted)">{points[i].label}</text>
+        ))}
+      </svg>
     </div>
   );
 }
@@ -161,7 +161,7 @@ export function StatusBar({ items }: { items: { label: string; count: number; co
   if (total === 0) return <Empty>No households yet.</Empty>;
   return (
     <div className="space-y-3">
-      <div className="flex h-4 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={items.map((i) => `${i.label} ${i.count}`).join(", ")}>
+      <div className="flex h-3.5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={items.map((i) => `${i.label} ${i.count}`).join(", ")}>
         {items.map((i) => <span key={i.label} style={{ width: `${(i.count / total) * 100}%`, background: i.color }} title={`${i.label}: ${i.count}`} />)}
       </div>
       <ul className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
@@ -177,7 +177,7 @@ export function StatusBar({ items }: { items: { label: string; count: number; co
               {i.href ? (
                 <Link href={i.href} className={btn("secondary", "sm", "w-full justify-between")}>{inner}</Link>
               ) : (
-                <span className="flex h-8 items-center justify-between rounded-[10px] border border-dashed px-3 text-[13px] font-semibold text-gray-500">{inner}</span>
+                <span className="flex h-9 items-center justify-between rounded-[10px] border border-dashed px-3 text-[13px] font-semibold text-muted">{inner}</span>
               )}
             </li>
           );

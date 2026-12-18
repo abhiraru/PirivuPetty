@@ -1,14 +1,13 @@
 import Link from "next/link";
+import { PageHeader } from "@/components/PageHeader";
 import { Pager } from "@/components/Pager";
+import { Segmented } from "@/components/ui/Segmented";
+import { btn } from "@/components/ui/btn";
 import { requireRole } from "@/lib/auth";
 import { PAGE_SIZES, parsePage, parseSize } from "@/lib/pagination";
 import { auditFilterOptions, searchAudit } from "@/modules/audit/queries";
-import { Segmented } from "@/components/ui/Segmented";
-import { PageHeader } from "@/components/PageHeader";
 
 type SP = Record<string, string | undefined>;
-const field = "rounded-xl border bg-card px-2.5 py-1.5 text-sm font-normal text-fg";
-const label = "text-xs font-semibold text-gray-500";
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<SP> }) {
   await requireRole("ADMIN");
@@ -22,62 +21,101 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="space-y-4">
-      <div>
-        <PageHeader title="Audit log" />
-        <p className="text-sm text-gray-500">Every change to money, people and records, newest first.</p>
-      </div>
+      <PageHeader title="Audit log" subtitle="Every change to money, people and records, newest first." />
 
-      <form className="grid gap-3 rounded-[18px] border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Audit log filters">
-        <label className={label}>Search
-          <input name="q" defaultValue={sp.q} placeholder="Action, record or person" className={`${field} mt-1 w-full`} />
+      <form className="card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Audit log filters">
+        <label className="text-xs font-semibold text-muted">
+          Search
+          <input name="q" defaultValue={sp.q} placeholder="Action, record or person" className="field mt-1" />
         </label>
-        <label className={label}>Person
-          <select name="user" defaultValue={sp.user ?? ""} className={`${field} mt-1 w-full`}>
+        <label className="text-xs font-semibold text-muted">
+          Person
+          <select name="user" defaultValue={sp.user ?? ""} className="field mt-1">
             <option value="">Everyone</option>
             <option value="none">System / not signed in</option>
             {opts.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </label>
-        <label className={label}>Action
-          <select name="action" defaultValue={sp.action ?? ""} className={`${field} mt-1 w-full`}>
+        <label className="text-xs font-semibold text-muted">
+          Action
+          <select name="action" defaultValue={sp.action ?? ""} className="field mt-1">
             <option value="">All actions</option>
             {opts.actions.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>
         </label>
-        <label className={label}>Record type
-          <select name="entity" defaultValue={sp.entity ?? ""} className={`${field} mt-1 w-full`}>
+        <label className="text-xs font-semibold text-muted">
+          Record type
+          <select name="entity" defaultValue={sp.entity ?? ""} className="field mt-1">
             <option value="">All types</option>
             {opts.entities.map((e) => <option key={e} value={e}>{e}</option>)}
           </select>
         </label>
-        <label className={label}>From date
-          <input type="date" name="from" defaultValue={sp.from} className={`${field} mt-1 w-full`} />
+        <label className="text-xs font-semibold text-muted">
+          From date
+          <input type="date" name="from" defaultValue={sp.from} className="field mt-1" />
         </label>
-        <label className={label}>To date
-          <input type="date" name="to" defaultValue={sp.to} className={`${field} mt-1 w-full`} />
+        <label className="text-xs font-semibold text-muted">
+          To date
+          <input type="date" name="to" defaultValue={sp.to} className="field mt-1" />
         </label>
-        <div className={label}>Rows per page<div className="mt-1"><Segmented name="size" label="Rows per page" value={String(size)} options={PAGE_SIZES.map((n) => ({ value: String(n), label: String(n) }))} /></div></div>
-        <div className="flex items-end gap-3">
+        <div className="text-xs font-semibold text-muted">
+          Rows per page
+          <div className="mt-1">
+            <Segmented name="size" label="Rows per page" value={String(size)} options={PAGE_SIZES.map((n) => ({ value: String(n), label: String(n) }))} />
+          </div>
+        </div>
+        <div className="flex items-end gap-2">
           <button className="btn btn-primary">Apply</button>
-          <Link href="/admin/audit" className="btn btn-secondary btn-sm">Reset</Link>
+          {active && <Link href="/admin/audit" className={btn("secondary", "sm")}>Reset</Link>}
         </div>
       </form>
 
       {rows.length === 0 ? (
-        <p className="rounded-xl border bg-card p-4 text-sm text-gray-500">{active ? "Nothing matches these filters." : "No activity recorded yet."}</p>
+        <div className="card p-6 text-center text-sm text-muted">
+          {active ? "Nothing matches these filters." : "No activity recorded yet."}
+        </div>
       ) : (
         <>
-          <div className="overflow-x-auto rounded-xl border bg-card">
+          {/* Mobile Cards */}
+          <ul className="space-y-3 md:hidden">
+            {rows.map((l) => (
+              <li key={l.id} className="card space-y-1.5 p-4 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-full bg-subtle-2 px-2.5 py-0.5 font-bold text-fg">{l.action}</span>
+                  <span className="text-muted tabular-nums">{l.createdAt.toLocaleString("en-IN")}</span>
+                </div>
+                <p className="font-semibold">{l.user?.name ?? "system"} · {l.entity}</p>
+                {(l.after || l.entityId) && (
+                  <p className="break-words rounded-lg bg-subtle p-2 font-mono text-[11px] text-muted">
+                    {l.after ? JSON.stringify(l.after) : l.entityId}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+
+          {/* Laptop Table */}
+          <div className="card hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
-              <thead className="bg-gray-100"><tr><th className="p-2">When</th><th className="p-2">Who</th><th className="p-2">Action</th><th className="p-2">Record</th><th className="p-2">Details</th></tr></thead>
-              <tbody>
+              <thead className="border-b bg-subtle text-xs font-bold uppercase tracking-wider text-muted">
+                <tr>
+                  <th className="px-4 py-3">When</th>
+                  <th className="px-4 py-3">Who</th>
+                  <th className="px-4 py-3">Action</th>
+                  <th className="px-4 py-3">Record</th>
+                  <th className="px-4 py-3">Details</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
                 {rows.map((l) => (
-                  <tr key={l.id} className="border-t align-top">
-                    <td className="whitespace-nowrap p-2">{l.createdAt.toLocaleString("en-IN")}</td>
-                    <td className="p-2">{l.user?.name ?? "system"}</td>
-                    <td className="p-2">{l.action}</td>
-                    <td className="p-2">{l.entity}</td>
-                    <td className="max-w-xs break-words p-2 text-xs text-gray-500">{l.after ? JSON.stringify(l.after) : l.entityId ?? ""}</td>
+                  <tr key={l.id} className="align-top hover:bg-subtle/60">
+                    <td className="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-muted">{l.createdAt.toLocaleString("en-IN")}</td>
+                    <td className="px-4 py-3 font-semibold">{l.user?.name ?? "system"}</td>
+                    <td className="px-4 py-3">
+                      <span className="rounded-full bg-subtle-2 px-2.5 py-0.5 text-xs font-bold">{l.action}</span>
+                    </td>
+                    <td className="px-4 py-3 text-xs font-semibold text-muted">{l.entity}</td>
+                    <td className="max-w-xs break-words px-4 py-3 font-mono text-xs text-muted">{l.after ? JSON.stringify(l.after) : l.entityId ?? ""}</td>
                   </tr>
                 ))}
               </tbody>

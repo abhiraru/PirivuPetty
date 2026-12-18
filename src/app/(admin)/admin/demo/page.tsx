@@ -1,7 +1,8 @@
 import { PageHeader } from "@/components/PageHeader";
+import { StatusChip } from "@/components/ui/StatusChip";
 import { requireRole } from "@/lib/auth";
-import { demoStatus } from "@/modules/demo/service";
 import { DEMO_PASSWORD } from "@/modules/demo/plan";
+import { demoStatus } from "@/modules/demo/service";
 import { LoadDemoButton, RemoveDemoButton } from "./DemoForms";
 
 const LOGINS = [
@@ -29,50 +30,52 @@ export default async function DemoPage() {
       <PageHeader title="Demo data" subtitle="Sample festivals for presentations. Loaded and removed in one click." />
 
       {!s.loaded ? (
-        <section className="space-y-4 rounded-[18px] border bg-card p-5">
-          <h2 className="font-bold">Load a sample 2023 and 2026 festival</h2>
-          <ul className="list-disc space-y-1 pl-5 text-sm text-gray-500">
+        <section className="card space-y-4 p-5">
+          <h2 className="text-base font-extrabold">Load a sample 2023 and 2026 festival</h2>
+          <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
             <li><b className="text-fg">2023:</b> a finished festival. Promises, payments (cash, online, cheque), handovers, a bank deposit, expenses, and a closing balance carried into 2026.</li>
             <li><b className="text-fg">2026:</b> collection in progress. Handovers waiting, cheques still to clear, cash held by collectors, people who still owe.</li>
             <li><b className="text-fg">People:</b> 68 households in 4 areas, three collectors and a treasurer, each with a login.</li>
           </ul>
-          <p className="text-sm text-gray-500">Everything is marked as demo, so removing it later deletes only the demo and anything entered while demonstrating. Real records are never touched.</p>
+          <p className="text-sm text-muted">Everything is marked as demo, so removing it later deletes only the demo and anything entered while demonstrating. Real records are never touched.</p>
           <LoadDemoButton blockedReason={hasReal ? "Real festivals, households or payments already exist, so the demo cannot be loaded. It only loads into an empty app, so it never mixes with real records." : undefined} />
         </section>
       ) : (
         <>
-          <section className="space-y-3 rounded-[18px] border border-warn bg-card p-5">
+          <section className="card space-y-3 border-warn/50 p-5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-warn-bg px-2.5 py-0.5 text-xs font-bold text-warn">Demo data is loaded</span>
-              <span className="text-sm text-gray-500">{s.festivals} festivals · {s.households} households · {s.collections} payments · {s.users} demo accounts</span>
+              <StatusChip status="Pending" label="Demo data is loaded" />
+              <span className="text-sm text-muted">{s.festivals} festivals · {s.households} households · {s.collections} payments · {s.users} demo accounts</span>
             </div>
-            <p className="text-sm text-gray-500">Remove it before entering real records. The demo treasurer can see everything, so do not leave it in place once real data exists.</p>
+            <p className="text-sm text-muted">Remove it before entering real records. The demo treasurer can see everything, so do not leave it in place once real data exists.</p>
             <RemoveDemoButton />
           </section>
 
-          <section className="space-y-3 rounded-[18px] border bg-card p-5">
-            <h2 className="font-bold">Demo logins</h2>
-            <p className="text-sm text-gray-500">Password for all four: <code className="rounded bg-gray-100 px-1.5 py-0.5 font-semibold text-fg">{DEMO_PASSWORD}</code></p>
+          <section className="card space-y-3 p-5">
+            <h2 className="text-base font-extrabold">Demo logins</h2>
+            <p className="text-sm text-muted">Password for all four: <code className="rounded bg-subtle-2 px-1.5 py-0.5 font-semibold text-fg">{DEMO_PASSWORD}</code></p>
             <div className="overflow-x-auto rounded-xl border">
               <table className="w-full text-left text-sm">
-                <thead className="bg-gray-100"><tr><th className="p-2">Role</th><th className="p-2">Name</th><th className="p-2">Username</th><th className="p-2">Sees</th></tr></thead>
-                <tbody>
+                <thead className="border-b bg-subtle text-xs font-bold uppercase tracking-wider text-muted">
+                  <tr><th className="px-3 py-2.5">Role</th><th className="px-3 py-2.5">Name</th><th className="px-3 py-2.5">Username</th><th className="px-3 py-2.5">Sees</th></tr>
+                </thead>
+                <tbody className="divide-y">
                   {LOGINS.map(([role, name, user, sees]) => (
-                    <tr key={user} className="border-t"><td className="p-2">{role}</td><td className="p-2">{name}</td><td className="p-2 font-mono">{user}</td><td className="p-2 text-gray-500">{sees}</td></tr>
+                    <tr key={user}><td className="px-3 py-2">{role}</td><td className="px-3 py-2 font-semibold">{name}</td><td className="px-3 py-2 font-mono text-xs">{user}</td><td className="px-3 py-2 text-muted">{sees}</td></tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <p className="text-xs text-gray-500">Tip: use a private window for each person so you do not sign out of the admin.</p>
+            <p className="text-xs text-muted">Tip: use a private window for each person so you do not sign out of the admin.</p>
           </section>
 
-          <section className="space-y-3 rounded-[18px] border bg-card p-5">
-            <h2 className="font-bold">Suggested walkthrough</h2>
+          <section className="card space-y-3 p-5">
+            <h2 className="text-base font-extrabold">Suggested walkthrough</h2>
             <ol className="space-y-3">
               {STEPS.map(([t, d], i) => (
                 <li key={t} className="flex gap-3">
-                  <span className="grid h-7 w-7 flex-none place-items-center rounded-full bg-gray-100 text-xs font-bold text-gray-500">{i + 1}</span>
-                  <div><p className="font-semibold">{t}</p><p className="text-sm text-gray-500">{d}</p></div>
+                  <span className="grid h-7 w-7 flex-none place-items-center rounded-full bg-subtle-2 text-xs font-bold text-muted">{i + 1}</span>
+                  <div><p className="font-bold">{t}</p><p className="text-sm text-muted">{d}</p></div>
                 </li>
               ))}
             </ol>

@@ -19,10 +19,21 @@ export function ConfirmVoid({ pending, error, children }: { pending: boolean; er
   return (
     <span className="flex flex-wrap items-center gap-2">
       {children}
-      <input name="reason" placeholder="Reason for voiding" required autoFocus aria-label="Reason for voiding" className="h-8 w-48 rounded-xl border px-3 text-sm" />
-      <button disabled={pending} className="btn btn-danger-solid btn-sm"><Icon name="check" />Confirm void</button>
-      <button type="button" onClick={() => setOpen(false)} className="btn btn-ghost btn-sm">Cancel</button>
-      {error && <span className="text-xs text-bad">{error}</span>}
+      <input
+        name="reason"
+        placeholder="Reason for voiding"
+        required
+        autoFocus
+        aria-label="Reason for voiding"
+        className="h-9 w-48 rounded-xl border bg-card px-3 text-xs"
+      />
+      <button disabled={pending} className="btn btn-danger-solid btn-sm">
+        <Icon name="check" />Confirm void
+      </button>
+      <button type="button" onClick={() => setOpen(false)} className="btn btn-ghost btn-sm">
+        Cancel
+      </button>
+      {error && <span className="text-xs font-medium text-bad">{error}</span>}
     </span>
   );
 }
