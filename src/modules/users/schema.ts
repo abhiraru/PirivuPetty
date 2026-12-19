@@ -9,7 +9,7 @@ export const createUserSchema = z.object({
     .regex(/^[a-z0-9._-]{3,30}$/, "3-30 letters, numbers, dot, dash or underscore"),
   phone: z.string().trim().optional(),
   password: z.string().min(8, "At least 8 characters"),
-  role: z.enum(["TREASURER", "COLLECTOR"]),
+  role: z.enum(["TREASURER", "COLLECTOR", "PRESIDENT"]),
 });
 
 export type CreateUserInput = z.infer<typeof createUserSchema>;

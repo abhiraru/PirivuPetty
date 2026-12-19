@@ -4,6 +4,7 @@ export const ROLE_HOME: Record<Role, string> = {
   ADMIN: "/admin",
   TREASURER: "/treasurer",
   COLLECTOR: "/collector",
+  PRESIDENT: "/president",
 };
 
 export type SessionUser = { id: string; name: string; role: Role };

@@ -37,7 +37,7 @@ export async function resetPasswordAction(_prev: FormState, formData: FormData):
 }
 
 export async function changePasswordAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const user = await requireRole("ADMIN", "TREASURER", "COLLECTOR");
+  const user = await requireRole("ADMIN", "TREASURER", "COLLECTOR", "PRESIDENT");
   const next = String(formData.get("next") ?? "");
   if (next !== String(formData.get("confirm") ?? "")) return { error: "The two new passwords do not match." };
   try {

@@ -25,6 +25,7 @@ export function CreateUserForm() {
         <select name="role" className="field mt-1">
           <option value="COLLECTOR">Collector</option>
           <option value="TREASURER">Treasurer</option>
+          <option value="PRESIDENT">President (read-only oversight)</option>
         </select>
       </label>
       <label className="text-xs font-semibold text-muted sm:col-span-2">

@@ -12,6 +12,7 @@ enum Role {
   ADMIN
   TREASURER
   COLLECTOR
+  PRESIDENT
 }
 
 enum FestivalStatus {

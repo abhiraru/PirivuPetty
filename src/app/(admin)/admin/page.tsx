@@ -59,16 +59,20 @@ export default async function AdminOverview() {
         />
       </section>
 
-      <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
-        <ChartCard title="Collected by collector" hint="Money each collector took, next to what is still unpaid in their area">
-          <HBars series={["Collected", "Not yet paid"]} rows={o.collectors.map((c) => ({ label: c.label, values: [c.collected, c.unpaid] }))} />
+      {/* Area Collection Bar Chart + Area Share Pie/Donut Chart */}
+      <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
+        <ChartCard title="Collected by area" hint="Total collected next to what is still unpaid in each area">
+          <HBars series={["Collected", "Not yet paid"]} rows={o.areas.map((x) => ({ label: x.label, values: [x.collected, x.unpaid] }))} />
         </ChartCard>
-        <ChartCard title="How people paid">
-          <Donut centerLabel="collected" slices={o.modes} />
+        <ChartCard title="Area share of collection" hint="Proportion of total amount collected per area">
+          <Donut centerLabel="collected" slices={o.areas.map((x) => ({ label: x.label, value: x.collected }))} />
         </ChartCard>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-3">
+        <ChartCard title="How people paid">
+          <Donut centerLabel="collected" slices={o.modes} />
+        </ChartCard>
         <ChartCard title="Where the money went" hint="Expenses by category">
           <Donut centerLabel="spent" slices={o.expenses} />
         </ChartCard>

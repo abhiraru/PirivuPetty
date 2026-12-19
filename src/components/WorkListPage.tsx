@@ -30,10 +30,22 @@ function chipHref(listPath: string, params: SP, status?: string) {
 }
 
 /**
- * Households to work on in the active festival, paged. Collectors see only their assigned areas.
- * `basePath` is the role's home (household links are `${basePath}/households/:id`); `listPath` is this list's own address.
+ * Households to work on (or inspect in read-only mode) in the active festival, paged.
+ * Collectors see only their assigned areas.
  */
-export async function WorkListPage({ user, basePath, listPath, params }: { user: SessionUser; basePath: string; listPath: string; params: SP }) {
+export async function WorkListPage({
+  user,
+  basePath,
+  listPath,
+  params,
+  readOnly = user.role === "PRESIDENT",
+}: {
+  user: SessionUser;
+  basePath: string;
+  listPath: string;
+  params: SP;
+  readOnly?: boolean;
+}) {
   const festival = await getActiveFestival();
   if (!festival) {
     return (
@@ -69,7 +81,7 @@ export async function WorkListPage({ user, basePath, listPath, params }: { user:
         title="Households"
         subtitle={`${festival.name} · ${totals.count} household${totals.count === 1 ? "" : "s"}${filtered ? " match" : ""} · promised ${formatINR(totals.pledged)} · paid ${formatINR(totals.paid)}`}
       >
-        {user.role === "COLLECTOR" && (
+        {!readOnly && user.role === "COLLECTOR" && (
           <Link href="/collector/households/new" className={btn("primary")}>
             <Icon name="plus" />Add household
           </Link>
@@ -157,7 +169,7 @@ export async function WorkListPage({ user, basePath, listPath, params }: { user:
         </div>
       ) : (
         <>
-          {/* Mobile Card View (< md): tap name to open household; direct Record + Call actions */}
+          {/* Mobile Card View (< md) */}
           <ul className="space-y-3 md:hidden">
             {rows.map((r) => (
               <li key={r.id} className="card space-y-3 p-4">
@@ -174,17 +186,21 @@ export async function WorkListPage({ user, basePath, listPath, params }: { user:
 
                 <ProgressBar paid={r.paid} pledged={r.pledge} label={`${r.headName} collection progress`} />
 
-                <div className="flex flex-wrap gap-2 pt-0.5">
-                  <Link href={`${basePath}/households/${r.id}#record-payment`} className={btn("primary", "sm", "flex-1")}>
-                    <Icon name="plus" />Record payment
-                  </Link>
-                  {r.phone && <CallButton phone={r.phone} name={r.headName} />}
-                </div>
+                {(!readOnly || r.phone) && (
+                  <div className="flex flex-wrap gap-2 pt-0.5">
+                    {!readOnly && (
+                      <Link href={`${basePath}/households/${r.id}#record-payment`} className={btn("primary", "sm", "flex-1")}>
+                        <Icon name="plus" />Record payment
+                      </Link>
+                    )}
+                    {r.phone && <CallButton phone={r.phone} name={r.headName} />}
+                  </div>
+                )}
               </li>
             ))}
           </ul>
 
-          {/* Laptop / Tablet Table View (md+): household name directly clickable; Record + Call actions */}
+          {/* Laptop / Tablet Table View (md+) */}
           <div className="card hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b bg-subtle text-xs font-bold uppercase tracking-wider text-muted">
@@ -193,7 +209,7 @@ export async function WorkListPage({ user, basePath, listPath, params }: { user:
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3 min-w-[190px]">Progress</th>
                   <th className="px-4 py-3 text-right">Balance</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  {(!readOnly || rows.some((r) => r.phone)) && <th className="px-4 py-3 text-right">Actions</th>}
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -220,14 +236,18 @@ export async function WorkListPage({ user, basePath, listPath, params }: { user:
                     <td className={`px-4 py-3 text-right font-extrabold tabular-nums ${r.balance > 0 ? "text-warn" : "text-good"}`}>
                       {formatINR(r.balance)}
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="flex justify-end gap-2">
-                        {r.phone && <CallButton phone={r.phone} name={r.headName} />}
-                        <Link href={`${basePath}/households/${r.id}#record-payment`} className={btn("primary", "sm")}>
-                          <Icon name="plus" />Record
-                        </Link>
-                      </div>
-                    </td>
+                    {(!readOnly || rows.some((x) => x.phone)) && (
+                      <td className="px-4 py-3">
+                        <div className="flex justify-end gap-2">
+                          {r.phone && <CallButton phone={r.phone} name={r.headName} />}
+                          {!readOnly && (
+                            <Link href={`${basePath}/households/${r.id}#record-payment`} className={btn("primary", "sm")}>
+                              <Icon name="plus" />Record
+                            </Link>
+                          )}
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

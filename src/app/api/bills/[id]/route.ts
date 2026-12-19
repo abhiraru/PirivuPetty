@@ -2,10 +2,10 @@ import { requireRole } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { readBill } from "@/lib/storage";
 
-/** Bills are financial records: only the treasurer and admin can open them, and the storage address is never shown to the browser. */
+/** Bills are financial records: only the treasurer, admin, and president can open them, and the storage address is never shown to the browser. */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    await requireRole("ADMIN", "TREASURER");
+    await requireRole("ADMIN", "TREASURER", "PRESIDENT");
   } catch {
     return new Response("Forbidden", { status: 403 });
   }

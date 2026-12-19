@@ -43,13 +43,20 @@ export function HBars({ rows, series }: { rows: { label: string; values: number[
       {series.length > 1 && <Legend items={series.map((s, i) => ({ label: s, color: SERIES[i] }))} />}
       <ul className="space-y-3">
         {rows.map((r) => (
-          <li key={r.label} className="grid grid-cols-[6.5rem_1fr] items-center gap-3 text-sm sm:grid-cols-[8.5rem_1fr]">
+          <li key={r.label} className="grid grid-cols-[6rem_1fr] items-center gap-3 text-sm sm:grid-cols-[8.5rem_1fr]">
             <span className="truncate font-semibold" title={r.label}>{r.label}</span>
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1.5">
               {r.values.map((v, i) => (
-                <div key={i} className="flex items-center gap-2" title={`${r.label}, ${series[i]}: ${formatINR(v)}`}>
-                  <div className="h-2.5 rounded-full" style={{ width: `${Math.max((v / max) * 100, v > 0 ? 2 : 0)}%`, background: SERIES[i] }} />
-                  <span className="whitespace-nowrap text-xs tabular-nums text-muted">{formatINR(v)}</span>
+                <div key={i} className="flex items-center gap-2.5" title={`${r.label}, ${series[i]}: ${formatINR(v)}`}>
+                  <div className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-subtle-2">
+                    <div
+                      className="h-full rounded-full"
+                      style={{ width: `${v > 0 ? Math.max((v / max) * 100, 3) : 0}%`, background: SERIES[i] }}
+                    />
+                  </div>
+                  <span className="w-20 shrink-0 whitespace-nowrap text-right text-xs font-medium tabular-nums text-muted">
+                    {formatINR(v)}
+                  </span>
                 </div>
               ))}
             </div>

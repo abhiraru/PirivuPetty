@@ -7,7 +7,7 @@ import { applyView, parseView } from "@/modules/reports/view";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    await requireRole("ADMIN", "TREASURER");
+    await requireRole("ADMIN", "TREASURER", "PRESIDENT");
   } catch {
     return new Response("Forbidden", { status: 403 });
   }

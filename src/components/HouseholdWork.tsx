@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { formatINR } from "@/lib/money";
 import type { SessionUser } from "@/lib/permissions";
 import { listCollectors } from "@/modules/areas/queries";
-import { assignedAreaIds, canWorkOnArea } from "@/modules/collections/access";
+import { assignedAreaIds, canViewArea } from "@/modules/collections/access";
 import { getLedger } from "@/modules/collections/queries";
 import { getActiveFestival } from "@/modules/festivals/queries";
 import { statusOf } from "@/modules/reports/data";
@@ -13,8 +13,16 @@ import { StatusChip } from "./ui/StatusChip";
 
 const MODE = { CASH: "Cash", CHEQUE: "Cheque", ONLINE: "Online" } as const;
 
-/** Pledge, payments and history for one household in the active festival. Shows nothing the user may not touch. */
-export async function HouseholdWork({ user, householdId }: { user: SessionUser; householdId: string }) {
+/** Pledge, payments and history for one household in the active festival. Respects read-only mode for President. */
+export async function HouseholdWork({
+  user,
+  householdId,
+  readOnly = user.role === "PRESIDENT",
+}: {
+  user: SessionUser;
+  householdId: string;
+  readOnly?: boolean;
+}) {
   const festival = await getActiveFestival();
   if (!festival) {
     return (
@@ -28,7 +36,7 @@ export async function HouseholdWork({ user, householdId }: { user: SessionUser; 
   const { household, pledge, paid, balance, payments, earlier } = ledger;
 
   const areas = user.role === "COLLECTOR" ? await assignedAreaIds(festival.id, user.id) : [];
-  if (!canWorkOnArea(user, household.areaId, areas)) {
+  if (!canViewArea(user, household.areaId, areas)) {
     return (
       <div className="card border-bad/30 bg-bad-bg p-5">
         <p className="text-sm font-semibold text-bad">This household is not in your area.</p>
@@ -36,39 +44,47 @@ export async function HouseholdWork({ user, householdId }: { user: SessionUser; 
     );
   }
 
-  const canVoid = user.role !== "COLLECTOR";
-  const collectors = canVoid ? await listCollectors() : undefined;
-  const assigned = canVoid
-    ? (await db.areaAssignment.findFirst({ where: { festivalId: festival.id, areaId: household.areaId } }))?.collectorId
-    : undefined;
+  const canVoid = !readOnly && (user.role === "ADMIN" || user.role === "TREASURER");
+  const collectors = !readOnly && canVoid ? await listCollectors() : undefined;
+  const assigned =
+    !readOnly && canVoid
+      ? (await db.areaAssignment.findFirst({ where: { festivalId: festival.id, areaId: household.areaId } }))?.collectorId
+      : undefined;
 
   const status = statusOf(pledge?.amount ?? null, paid);
 
   return (
     <div className="space-y-5">
-      {/* Household Festival Ledger Summary + Record Payment Sheet Trigger */}
+      {/* Household Festival Ledger Summary + Optional Record Payment Sheet Trigger */}
       <section className="card space-y-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-base font-extrabold">{festival.name}</h2>
             <StatusChip status={status} />
+            {readOnly && (
+              <span className="rounded-full bg-subtle-2 px-2.5 py-0.5 text-[11px] font-semibold text-muted">
+                Read-only
+              </span>
+            )}
           </div>
-          <Sheet
-            triggerLabel="Record payment"
-            triggerIcon="plus"
-            triggerClassName={user.role === "COLLECTOR" ? "hidden md:inline-flex" : ""}
-            openOnHash="#record-payment"
-            eventId="record-payment"
-            title={`Record payment · ${household.headName}`}
-            subtitle={balance > 0 ? `${household.area.name} · Balance due: ${formatINR(balance)}` : `${household.area.name} · No pending balance`}
-          >
-            <CollectionForm
-              householdId={household.id}
-              balance={balance}
-              collectors={collectors}
-              defaultCollectorId={assigned}
-            />
-          </Sheet>
+          {!readOnly && (
+            <Sheet
+              triggerLabel="Record payment"
+              triggerIcon="plus"
+              triggerClassName={user.role === "COLLECTOR" ? "hidden md:inline-flex" : ""}
+              openOnHash="#record-payment"
+              eventId="record-payment"
+              title={`Record payment · ${household.headName}`}
+              subtitle={balance > 0 ? `${household.area.name} · Balance due: ${formatINR(balance)}` : `${household.area.name} · No pending balance`}
+            >
+              <CollectionForm
+                householdId={household.id}
+                balance={balance}
+                collectors={collectors}
+                defaultCollectorId={assigned}
+              />
+            </Sheet>
+          )}
         </div>
 
         <dl className="grid grid-cols-3 gap-3 rounded-2xl bg-subtle p-3.5 text-sm">
@@ -89,13 +105,21 @@ export async function HouseholdWork({ user, householdId }: { user: SessionUser; 
         </dl>
 
         <ProgressBar paid={paid} pledged={pledge?.amount ?? null} label="Household payment progress" />
+
+        {readOnly && pledge?.note && (
+          <p className="rounded-xl bg-subtle px-3.5 py-2 text-xs text-muted">
+            <span className="font-semibold text-fg">Promise note:</span> {pledge.note}
+          </p>
+        )}
       </section>
 
-      {/* Promise Editor */}
-      <section className="card p-5">
-        <h3 className="mb-3 text-sm font-extrabold">Promise for this year</h3>
-        <PledgeForm householdId={household.id} current={pledge?.amount ?? null} note={pledge?.note} />
-      </section>
+      {/* Promise Editor (hidden in read-only mode) */}
+      {!readOnly && (
+        <section className="card p-5">
+          <h3 className="mb-3 text-sm font-extrabold">Promise for this year</h3>
+          <PledgeForm householdId={household.id} current={pledge?.amount ?? null} note={pledge?.note} />
+        </section>
+      )}
 
       {/* Payments This Year */}
       <section id="record-payment" className="card scroll-mt-24 overflow-hidden">

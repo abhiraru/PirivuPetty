@@ -210,28 +210,23 @@ export function SidebarShell({
               </Link>
 
               {festival ? (
-                <div className={`hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold sm:inline-flex ${statusPillClass}`}>
-                  <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
-                  <span className="truncate">{festival.name}</span>
+                <div className={`hidden whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold sm:inline-flex ${statusPillClass}`}>
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
+                  <span>{festival.name}</span>
                   {statusLabel && <span className="opacity-80">· {statusLabel}</span>}
                 </div>
               ) : (
-                <span className="hidden rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-muted sm:inline-flex">
+                <span className="hidden whitespace-nowrap rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-muted sm:inline-flex">
                   No active festival
                 </span>
               )}
             </div>
 
-            <div className="flex items-center gap-2.5">
-              {festival && (
-                <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold sm:hidden ${statusPillClass}`}>
-                  {festival.name}
-                </span>
-              )}
+            <div className="flex shrink-0 items-center gap-2.5">
               <ThemeToggle />
               <Link
                 href="/account"
-                className="flex items-center gap-2 rounded-full border border-transparent py-1 pl-1 pr-2 hover:bg-gray-100 lg:hidden"
+                className="flex items-center gap-2 rounded-full border border-transparent py-1 pl-1 pr-1 hover:bg-gray-100 lg:hidden"
                 title="My account"
                 aria-label="My account"
               >
@@ -243,6 +238,20 @@ export function SidebarShell({
               </span>
             </div>
           </div>
+
+          {festival && (
+            <div className="flex items-center justify-between border-t bg-subtle px-4 py-1.5 text-xs sm:hidden">
+              <span className="flex min-w-0 items-center gap-1.5 font-bold text-fg">
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-good" aria-hidden="true" />
+                <span className="truncate">{festival.name}</span>
+              </span>
+              {statusLabel && (
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${statusPillClass}`}>
+                  {statusLabel}
+                </span>
+              )}
+            </div>
+          )}
         </header>
 
         <main className={`mx-auto w-full max-w-7xl flex-1 px-4 py-5 lg:px-6 lg:py-6 ${hasBottomTabs ? "pb-28 md:pb-8" : "pb-8"}`}>
