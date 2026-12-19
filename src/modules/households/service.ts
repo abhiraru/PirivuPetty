@@ -18,7 +18,7 @@ const clean = (i: Input) => ({
 
 /** Admin may add anywhere; a collector only into an area assigned to them in the active festival. */
 export async function createHousehold(user: SessionUser, input: Input) {
-  if (user.role === "TREASURER") throw new Error("Treasurers cannot add households.");
+  if (user.role !== "ADMIN" && user.role !== "COLLECTOR") throw new Error("Only admins and collectors can add households.");
   if (user.role === "COLLECTOR") {
     const festival = await db.festival.findFirst({ where: { status: "ACTIVE" } });
     if (!festival) throw new Error("There is no active festival.");

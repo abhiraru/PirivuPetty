@@ -82,7 +82,7 @@ export async function recordCollection(user: SessionUser, input: CollectionInput
 
 /** Corrects a mistaken entry. The record stays, marked void with a reason. Treasurer/admin only. */
 export async function voidCollection(user: SessionUser, collectionId: string, reason: string) {
-  if (user.role === "COLLECTOR") throw new Error("Only the treasurer or admin can void a payment.");
+  if (user.role !== "ADMIN" && user.role !== "TREASURER") throw new Error("Only the treasurer or admin can void a payment.");
   reason = reason.trim();
   if (reason.length < 3) throw new Error("Give a reason for voiding.");
   await db.$transaction(async (tx) => {

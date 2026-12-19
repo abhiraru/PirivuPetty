@@ -31,6 +31,31 @@ export const ADMIN_GROUPS: NavGroup[] = [
   },
 ];
 
+export const PRESIDENT_GROUPS: NavGroup[] = [
+  {
+    title: "Overview",
+    items: [
+      { href: "/president", label: "Overview", icon: "home", exact: true },
+      { href: "/president/fund", label: "Fund summary", icon: "wallet" },
+    ],
+  },
+  {
+    title: "Collections & Spending",
+    items: [
+      { href: "/president/households", label: "Households", icon: "users" },
+      { href: "/president/expenses", label: "Expenses & bills", icon: "receipt" },
+      { href: "/president/treasury", label: "Treasury activity", icon: "bank" },
+    ],
+  },
+  {
+    title: "Reports & Audit",
+    items: [
+      { href: "/president/reports", label: "Reports", icon: "chart" },
+      { href: "/president/audit", label: "Audit log", icon: "shield" },
+    ],
+  },
+];
+
 export const COLLECTOR_GROUPS: NavGroup[] = [
   {
     title: "Field Work",
@@ -91,6 +116,9 @@ export async function getTreasurerGroups(festivalId?: string | null): Promise<Na
 export async function getRoleShellProps(role: Role, festivalId?: string | null) {
   if (role === "ADMIN") {
     return { title: "Admin", groups: ADMIN_GROUPS, bottomTabs: undefined };
+  }
+  if (role === "PRESIDENT") {
+    return { title: "President", groups: PRESIDENT_GROUPS, bottomTabs: undefined };
   }
   if (role === "TREASURER") {
     return { title: "Treasurer", groups: await getTreasurerGroups(festivalId), bottomTabs: undefined };
