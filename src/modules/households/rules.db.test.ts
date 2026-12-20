@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import type { SessionUser } from "@/lib/permissions";
 import { recordCollection, savePledge } from "@/modules/collections/service";
-import { updateHousehold } from "./service";
+import { deleteHousehold, updateHousehold } from "./service";
 
 const RUN = !!process.env.DB_TESTS;
 const TAG = `hh_test_${Date.now()}`;
@@ -83,5 +83,25 @@ describe.skipIf(!RUN)("household edit and full-payment rules (database)", () => 
     await savePledge(collector, promise(h, 150000));
     await recordCollection(collector, input(h, 50000));
     await expect(recordCollection(collector, input(h, 100))).rejects.toThrow(/paid in full/);
+  });
+
+  it("deletes a household with no payments (promise goes too), by its collector, and logs it", async () => {
+    const h = await mk("f", myArea);
+    await savePledge(collector, promise(h, 1000));
+    await deleteHousehold(collector, h);
+    expect(await db.household.findUnique({ where: { id: h } })).toBeNull();
+    expect(await db.pledge.count({ where: { householdId: h } })).toBe(0);
+    expect(await db.auditLog.count({ where: { entityId: h, action: "household.delete" } })).toBe(1);
+  });
+
+  it("refuses to delete in another area, or when there are payments", async () => {
+    const other = await mk("g", otherArea);
+    await expect(deleteHousehold(collector, other)).rejects.toThrow(/own area/);
+    await deleteHousehold(admin, other);
+    const paid = await mk("h", myArea);
+    await savePledge(collector, promise(paid, 1000));
+    await recordCollection(collector, input(paid, 500));
+    await expect(deleteHousehold(admin, paid)).rejects.toThrow(/payments or receipts/);
+    expect(await db.household.findUnique({ where: { id: paid } })).not.toBeNull();
   });
 });

@@ -62,6 +62,32 @@ export async function updateHousehold(user: SessionUser, id: string, input: Inpu
   });
 }
 
+/**
+ * Removes a household that has no money history: no payments in any festival (voided ones count) and no receipts.
+ * Its promises go with it. Admin may delete any; a collector only in an area assigned to them. The audit log keeps a copy.
+ */
+export async function deleteHousehold(user: SessionUser, id: string) {
+  if (user.role !== "ADMIN" && user.role !== "COLLECTOR") throw new Error("Only admins and collectors can delete households.");
+  await db.$transaction(async (tx) => {
+    const h = await tx.household.findUnique({ where: { id }, include: { pledges: true } });
+    if (!h) throw new Error("Household not found.");
+    if (user.role === "COLLECTOR") {
+      const festival = await tx.festival.findFirst({ where: { status: "ACTIVE" } });
+      if (!festival) throw new Error("There is no active festival.");
+      if (!canWorkOnArea(user, h.areaId, await assignedAreaIds(festival.id, user.id))) throw new Error("You can only delete households in your own area.");
+    }
+    const [payments, receipts] = await Promise.all([tx.collection.count({ where: { householdId: id } }), tx.receipt.count({ where: { householdId: id } })]);
+    if (payments > 0 || receipts > 0) throw new Error("This household has payments or receipts, so it cannot be deleted. An admin can disable it instead.");
+    await tx.pledge.deleteMany({ where: { householdId: id } });
+    await tx.household.delete({ where: { id } });
+    const { pledges, ...rest } = h;
+    await writeAudit(
+      { userId: user.id, action: "household.delete", entity: "Household", entityId: id, before: { ...rest, promises: pledges.map((p) => ({ festivalId: p.festivalId, amount: p.amount })) } },
+      tx,
+    );
+  });
+}
+
 export async function setHouseholdActive(actorId: string, id: string, isActive: boolean) {
   await db.$transaction(async (tx) => {
     await tx.household.update({ where: { id }, data: { isActive } });
