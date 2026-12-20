@@ -30,3 +30,10 @@ Rules:
 
 ## Build size
 Small to medium: split tables by `view` in `ReportScreen` for the collectors report only (other reports unchanged), rename the cheque status column, tests for view switching and filters.
+
+## Addendum: the same design for every report (approved)
+- Any report with several tables now shows one at a time behind a view switch (`?view=...`); each view has its own filters, search, date range, totals and pager. Single-table reports look the same minus the switch.
+- Views: Collector statements = Summary, Payments, Follow-up (+ Direct to treasurer if any); Expenses = By category, All expenses; Other income = By source, All income; Books = Cash book, Bank book; Year summary = This year, Other years. Collection by area, Pending households, Payments and Cheques are single views.
+- Headline figures (KPI cards) above the views for Collector statements, Collection by area, Pending households and Payments.
+- Excel export gives the view on screen with its filters. Collector scope hides the Collector and Area filters and columns.
+- Wording: "Households to follow up", "Partly paid", "Cheque status".

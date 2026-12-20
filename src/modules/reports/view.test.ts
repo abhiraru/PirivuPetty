@@ -79,3 +79,12 @@ describe("filterOptions", () => {
     expect(table.dateKey).toBe("iso");
   });
 });
+
+import { viewSlug } from "./types";
+describe("viewSlug", () => {
+  it("makes a short address-friendly name from the tab label, or the title", () => {
+    expect(viewSlug({ title: "Payments taken", tab: "Payments", cols: [], rows: [] })).toBe("payments");
+    expect(viewSlug({ title: "Households to follow up", tab: "Follow-up", cols: [], rows: [] })).toBe("follow-up");
+    expect(viewSlug({ title: "Cash book (treasurer's cash)", cols: [], rows: [] })).toBe("cash-book-treasurer-s-cash");
+  });
+});

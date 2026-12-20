@@ -3,6 +3,7 @@ import { requireRole } from "@/lib/auth";
 import { buildReport } from "@/modules/reports/build";
 import { paiseToRupees } from "@/lib/money";
 import { resolveFestival } from "@/components/ReportView";
+import { viewSlug } from "@/modules/reports/types";
 import { applyView, parseView } from "@/modules/reports/view";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -18,7 +19,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!report) return new Response("Not found", { status: 404 });
 
   // Same filters as the screen, every matching row.
-  const tables = applyView(report.tables, parseView(query), false);
+  const all = applyView(report.tables, parseView(query), false);
+  // With ?view=payments, only that view is exported (what is on screen); without it, every view as its own sheet.
+  const only = report.tables.findIndex((t) => viewSlug(t) === query.view);
+  const tables = only >= 0 ? [all[only]] : all;
   const wb = new ExcelJS.Workbook();
   const used = new Set<string>();
   for (const t of tables) {

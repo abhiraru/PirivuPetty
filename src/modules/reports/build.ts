@@ -1,8 +1,9 @@
 import { db } from "@/lib/db";
 import { SOURCE_LABEL } from "@/modules/income/schema";
 import { getBalances } from "@/modules/treasury/balances";
+import { formatINR as money2 } from "@/lib/money";
 import { loadFestivalData, type HouseholdRow } from "./data";
-import { withTotals, type Report, type Table } from "./types";
+import { withTotals, type Kpi, type Report, type Table } from "./types";
 
 export const REPORTS = [
   { id: "collectors", title: "Collector statements", description: "For each collector: what they collected, handed over, still hold, and what is not yet paid in their area." },
@@ -74,6 +75,7 @@ async function collectorsReport(festivalId: string, onlyCollectorId?: string): P
   const direct = onlyCollectorId ? 0 : took(null);
   const t1 = withTotals({
     title: "Collector summary",
+    tab: "Summary",
     note: "\"Taken\" is money the collector received. \"Not paid\" is promised money still unpaid by households in their area, whoever took the payments.",
     cols: [
       ftext("collector", "Collector"), text("areas", "Areas"), int("households", "Households"), int("pledgedHouseholds", "Promised"),
@@ -84,15 +86,17 @@ async function collectorsReport(festivalId: string, onlyCollectorId?: string): P
     rows: summary,
   });
   const out: Table[] = [t1];
-  if (direct > 0) out.push({ title: "Received directly by the treasurer", cols: [money("amount", "Amount")], rows: [{ amount: direct }] });
+  if (direct > 0) out.push({ title: "Received directly by the treasurer", tab: "Direct to treasurer", cols: [money("amount", "Amount")], rows: [{ amount: direct }] });
 
   const unpaidRows = rows
     .filter((r) => r.collectorId && (!onlyCollectorId || r.collectorId === onlyCollectorId) && (r.balance > 0 || r.pledge === null))
-    .sort((a, b) => (nameOf.get(a.collectorId!) ?? "").localeCompare(nameOf.get(b.collectorId!) ?? "") || b.balance - a.balance)
+    .sort((a, b) => b.balance - a.balance || a.name.localeCompare(b.name))
     .map((r) => ({ collector: nameOf.get(r.collectorId!) ?? "", area: r.areaName, household: r.name, phone: r.phone, pledge: r.pledge, paid: r.paid, balance: r.balance, status: r.status }));
   out.push(
     withTotals({
-      title: "Households not paid, by collector",
+      title: "Households to follow up",
+      tab: "Follow-up",
+      note: "Households that still owe money or have not made a promise. Sorted by the largest amount still to pay.",
       cols: [ftext("collector", "Collector"), ftext("area", "Area"), text("household", "Household"), text("phone", "Phone"), money("pledge", "Promised"), money("paid", "Paid"), money("balance", "Not paid"), ftext("status", "Status")],
       rows: unpaidRows,
     }),
@@ -106,12 +110,13 @@ async function collectorsReport(festivalId: string, onlyCollectorId?: string): P
   const METHOD = { CASH: "Cash", CHEQUE: "Cheque", ONLINE: "Online" } as const;
   out.push(
     withTotals({
-      title: "Payments taken, by method",
+      title: "Payments taken",
+      tab: "Payments",
       note: "Every payment the collector received, with the cheque number or transaction ID.",
       dateKey: "iso",
       cols: [
         text("date", "Date"), ftext("collector", "Collector"), text("household", "Household"), ftext("area", "Area"), ftext("method", "Method"),
-        text("reference", "Transaction ID / cheque no."), money("amount", "Amount"),
+        text("reference", "Transaction ID / cheque no."), ftext("status", "Cheque status"), money("amount", "Amount"),
       ],
       rows: taken.map((c) => ({
         iso: isoDay(c.collectedOn),
@@ -121,10 +126,14 @@ async function collectorsReport(festivalId: string, onlyCollectorId?: string): P
         area: c.household.area.name,
         method: METHOD[c.mode],
         reference: c.mode === "ONLINE" ? c.txnId ?? "" : c.mode === "CHEQUE" ? c.chequeNo ?? "" : "",
+        status: c.mode === "CHEQUE" ? (c.chequeStatus ?? "").toLowerCase() : "",
         amount: c.amount,
       })),
     }),
   );
+  // Headline figures first, then the views: Summary, Payments, Follow-up.
+  const order = ["Summary", "Payments", "Follow-up", "Direct to treasurer"];
+  out.sort((a, b) => order.indexOf(a.tab ?? "") - order.indexOf(b.tab ?? ""));
   return out;
 }
 
@@ -154,7 +163,7 @@ async function pendingReport(festivalId: string): Promise<Table[]> {
     .map((r) => ({ area: r.areaName, household: r.name, address: r.address, phone: r.phone, collector: r.collectorId ? nameOf.get(r.collectorId) ?? "" : "Unassigned", pledge: r.pledge, paid: r.paid, balance: r.balance, status: r.status }));
   return [
     withTotals({
-      title: "Households that have not paid in full",
+      title: "Households to follow up",
       cols: [ftext("area", "Area"), text("household", "Household"), text("address", "Address"), text("phone", "Phone"), ftext("collector", "Collector"), money("pledge", "Promised"), money("paid", "Paid"), money("balance", "Not paid"), ftext("status", "Status")],
       rows: pending,
     }),
@@ -175,7 +184,7 @@ async function paymentsReport(festivalId: string): Promise<Table[]> {
       dateKey: "iso",
       cols: [
         text("date", "Date"), text("household", "Household"), ftext("area", "Area"), ftext("collector", "Taken by"), ftext("method", "Method"),
-        text("reference", "Transaction ID / cheque no."), ftext("status", "Status"), money("amount", "Amount"),
+        text("reference", "Transaction ID / cheque no."), ftext("status", "Cheque status"), money("amount", "Amount"),
       ],
       rows: list.map((c) => ({
         iso: isoDay(c.collectedOn),
@@ -185,7 +194,7 @@ async function paymentsReport(festivalId: string): Promise<Table[]> {
         collector: c.collector?.name ?? "Treasurer",
         method: METHOD[c.mode],
         reference: c.mode === "ONLINE" ? c.txnId ?? "" : c.mode === "CHEQUE" ? c.chequeNo ?? "" : "",
-        status: c.mode === "CHEQUE" ? (c.chequeStatus ?? "").toLowerCase() : "received",
+        status: c.mode === "CHEQUE" ? (c.chequeStatus ?? "").toLowerCase() : "",
         amount: c.amount,
       })),
     }),
@@ -213,9 +222,9 @@ async function expensesReport(festivalId: string): Promise<Table[]> {
   const byCat = new Map<string, number>();
   for (const e of list) byCat.set(e.category.name, (byCat.get(e.category.name) ?? 0) + e.amount);
   return [
-    withTotals({ title: "Spending by category", cols: [ftext("category", "Category"), money("amount", "Spent")], rows: [...byCat.entries()].sort((a, b) => b[1] - a[1]).map(([category, amount]) => ({ category, amount })) }),
+    withTotals({ title: "Spending by category", tab: "By category", cols: [ftext("category", "Category"), money("amount", "Spent")], rows: [...byCat.entries()].sort((a, b) => b[1] - a[1]).map(([category, amount]) => ({ category, amount })) }),
     withTotals({
-      title: "All expenses",
+      title: "All expenses", tab: "All expenses",
       dateKey: "iso",
       cols: [text("date", "Date"), ftext("category", "Category"), text("description", "Description"), text("vendor", "Paid to"), text("bill", "Bill no."), ftext("from", "Paid from"), money("amount", "Amount")],
       rows: list.map((e) => ({ iso: isoDay(e.paidOn), date: e.paidOn.toLocaleDateString("en-IN"), category: e.category.name, description: e.description, vendor: e.vendor ?? "", bill: e.billReference ?? "", from: e.paidFrom.toLowerCase(), amount: e.amount })),
@@ -233,12 +242,12 @@ async function incomeReport(festivalId: string): Promise<Table[]> {
   }
   return [
     withTotals({
-      title: "Other income by source",
+      title: "Other income by source", tab: "By source",
       cols: [ftext("source", "Source"), int("count", "Entries"), money("amount", "Amount")],
       rows: [...bySource.entries()].sort((a, b) => b[1].amount - a[1].amount).map(([source, v]) => ({ source, count: v.count, amount: v.amount })),
     }),
     withTotals({
-      title: "All other income",
+      title: "All other income", tab: "All income",
       note: "Money that did not come from a household payment. Voided entries are left out.",
       dateKey: "iso",
       cols: [text("date", "Date"), ftext("source", "Source"), text("description", "Note"), text("reference", "Reference"), ftext("receivedIn", "Received in"), money("amount", "Amount")],
@@ -284,8 +293,8 @@ async function booksReport(festivalId: string): Promise<Table[]> {
   for (const x of income) (x.receivedIn === "CASH" ? cash : bank).push({ at: x.receivedOn, label: `Other income: ${SOURCE_LABEL[x.source]}${x.description !== SOURCE_LABEL[x.source] ? ` (${x.description})` : ""}`, delta: x.amount });
   for (const e of expenses) (e.paidFrom === "CASH" ? cash : bank).push({ at: e.paidOn, label: `Expense: ${e.description}`, delta: -e.amount });
   return [
-    book("Cash book (treasurer's cash)", f.openingCash, cash),
-    book("Bank book", f.openingBank, bank, "Cleared cheques are dated by the day they were received."),
+    { ...book("Cash book (treasurer's cash)", f.openingCash, cash), tab: "Cash book" },
+    { ...book("Bank book", f.openingBank, bank, "Cleared cheques are dated by the day they were received."), tab: "Bank book" },
   ];
 }
 
@@ -335,9 +344,9 @@ async function summaryReport(festivalId: string): Promise<Table[]> {
     }),
   );
   return [
-    { title: `Summary: ${f.name}`, note: f.reconNote ? `Closing check note: ${f.reconNote}` : undefined, cols: [text("line", "Item"), money("amount", "Amount")], rows: lines.map(([line, amount]) => ({ line, amount })) },
+    { title: `Summary: ${f.name}`, tab: "This year", note: f.reconNote ? `Closing check note: ${f.reconNote}` : undefined, cols: [text("line", "Item"), money("amount", "Amount")], rows: lines.map(([line, amount]) => ({ line, amount })) },
     {
-      title: "Comparison with other years",
+      title: "Comparison with other years", tab: "Other years",
       note: "Imported history years only have collected amounts.",
       cols: [int("year", "Year"), text("festival", "Festival"), money("pledged", "Promised"), money("collected", "Collected"), money("other", "Other sources"), money("spent", "Spent"), money("left", "Income minus spent")],
       rows: cmp,
@@ -350,11 +359,34 @@ const BUILDERS: Record<string, (festivalId: string) => Promise<Table[]>> = {
   expenses: expensesReport, income: incomeReport, books: booksReport, summary: summaryReport,
 };
 
+const sum = (rows: Table["rows"], key: string) => rows.reduce((s, r) => s + (typeof r[key] === "number" ? (r[key] as number) : 0), 0);
+
+/** The headline figures shown above a report's views. Only the reports that are about collection have them. */
+function kpisFor(id: string, tables: Table[]): Kpi[] | undefined {
+  if (id === "collectors") {
+    const r = tables.find((t) => t.tab === "Summary")?.rows ?? [];
+    return [
+      { label: "Promised", value: sum(r, "pledged"), money: true },
+      { label: "Collected", value: sum(r, "takenTotal"), money: true, hint: `Cash ${money2(sum(r, "takenCash"))} · Cheque ${money2(sum(r, "takenCheque"))} · Online ${money2(sum(r, "takenOnline"))}` },
+      { label: "Still to pay", value: sum(r, "outstanding"), money: true, hint: `${sum(r, "unpaidHouseholds")} households` },
+    ];
+  }
+  const rows = tables[0]?.rows ?? [];
+  if (id === "areas") return [{ label: "Promised", value: sum(rows, "pledged"), money: true }, { label: "Collected", value: sum(rows, "collected"), money: true }, { label: "Still to pay", value: sum(rows, "outstanding"), money: true }];
+  if (id === "pending") return [{ label: "Households to follow up", value: rows.length }, { label: "Still to pay", value: sum(rows, "balance"), money: true }];
+  if (id === "payments") {
+    const by = (m: string) => sum(rows.filter((r) => r.method === m), "amount");
+    return [{ label: "Received", value: sum(rows, "amount"), money: true, hint: `${rows.length} payments` }, { label: "Cash", value: by("Cash"), money: true }, { label: "Cheque", value: by("Cheque"), money: true }, { label: "Online", value: by("Online"), money: true }];
+  }
+  return undefined;
+}
+
 export async function buildReport(id: string, festivalId: string, scope?: { collectorId: string }): Promise<Report | null> {
   const meta = REPORTS.find((r) => r.id === id);
   const build = scope && id === "collectors" ? (f: string) => collectorsReport(f, scope.collectorId) : BUILDERS[id];
   if (!meta || !build) return null;
   const festival = await db.festival.findUnique({ where: { id: festivalId } });
   if (!festival) return null;
-  return { id, title: meta.title, festivalName: festival.name, tables: await build(festivalId) };
+  const tables = await build(festivalId);
+  return { id, title: meta.title, festivalName: festival.name, tables, kpis: kpisFor(id, tables) };
 }
