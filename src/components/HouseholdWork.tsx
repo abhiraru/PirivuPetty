@@ -95,7 +95,6 @@ export async function HouseholdWork({
                     id={household.id}
                     name={household.headName}
                     promise={pledge && pledge.amount > 0 ? formatINR(pledge.amount) : null}
-                    listHref={user.role === "ADMIN" ? "/admin/households" : "/collector/households"}
                   />
                 </div>
               )}

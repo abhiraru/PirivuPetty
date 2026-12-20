@@ -1,18 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { deleteHouseholdAction } from "@/modules/households/actions";
 import { Icon } from "./ui/Icon";
 
 /** Danger section of the edit sheet. Two steps: press Delete, then confirm. The server checks again. */
-export function DeleteHousehold({ id, name, promise, listHref }: { id: string; name: string; promise: string | null; listHref: string }) {
+export function DeleteHousehold({ id, name, promise }: { id: string; name: string; promise: string | null }) {
   const [state, action, pending] = useActionState(deleteHouseholdAction, {});
   const [sure, setSure] = useState(false);
-  const router = useRouter();
-  useEffect(() => {
-    if (state.ok) router.push(listHref);
-  }, [state.ok, router, listHref]);
 
   return (
     <section className="space-y-3 rounded-2xl border border-bad/30 bg-bad-bg p-4" aria-label="Delete household">
