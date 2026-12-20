@@ -9,6 +9,7 @@ import { statusOf } from "@/modules/reports/data";
 import { HouseholdForm } from "@/app/(admin)/admin/households/HouseholdForm";
 import { listAreasWithCounts } from "@/modules/areas/queries";
 import { CollectionForm, PledgeForm, VoidForm } from "./CollectionForms";
+import { DeleteHousehold } from "./DeleteHousehold";
 import { ReceiptPanel } from "./ReceiptPanel";
 import { ProgressBar } from "./ui/ProgressBar";
 import { Sheet } from "./ui/Sheet";
@@ -88,6 +89,15 @@ export async function HouseholdWork({
                 lockArea={user.role === "COLLECTOR"}
                 values={{ id: household.id, headName: household.headName, phone: household.phone, altPhone: household.altPhone, address: household.address, areaId: household.areaId, notes: household.notes }}
               />
+              {payments.length === 0 && earlier.length === 0 && (
+                <div className="mt-4">
+                  <DeleteHousehold
+                    id={household.id}
+                    name={household.headName}
+                    promise={pledge && pledge.amount > 0 ? formatINR(pledge.amount) : null}
+                  />
+                </div>
+              )}
             </Sheet>
           )}
           {!readOnly && !paidInFull && (

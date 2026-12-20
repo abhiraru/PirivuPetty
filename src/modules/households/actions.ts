@@ -1,10 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import type { FormState } from "@/modules/users/actions";
 import { householdSchema } from "./schema";
-import { createHousehold, setHouseholdActive, updateHousehold } from "./service";
+import { createHousehold, deleteHousehold, setHouseholdActive, updateHousehold } from "./service";
 
 export async function saveHouseholdAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const id = String(formData.get("id") ?? "");
@@ -19,11 +20,24 @@ export async function saveHouseholdAction(_prev: FormState, formData: FormData):
     return { error: (e as Error).message };
   }
   for (const p of ["/admin", "/collector", "/treasurer"]) revalidatePath(p, "layout");
-  return { ok: true };
+  // Go to the list from the server: refreshing the page the household was on would show "not found" first.
+  redirect(user.role === "ADMIN" ? "/admin/households" : "/collector/households");
 }
 
 export async function toggleHouseholdAction(formData: FormData) {
   const admin = await requireRole("ADMIN");
   await setHouseholdActive(admin.id, String(formData.get("id")), formData.get("active") === "true");
   revalidatePath("/admin/households");
+}
+
+export async function deleteHouseholdAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireRole("ADMIN", "COLLECTOR");
+  try {
+    await deleteHousehold(user, String(formData.get("id") ?? ""));
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  for (const p of ["/admin", "/collector", "/treasurer"]) revalidatePath(p, "layout");
+  // Go to the list from the server: refreshing the page the household was on would show "not found" first.
+  redirect(user.role === "ADMIN" ? "/admin/households" : "/collector/households");
 }

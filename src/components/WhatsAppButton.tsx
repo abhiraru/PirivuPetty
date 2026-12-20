@@ -1,48 +1,35 @@
 "use client";
 
-import { useState } from "react";
 import { Icon } from "./ui/Icon";
 
+/** WhatsApp number from a saved phone: 10 digits get +91; anything else is used as typed (digits only). */
+export function whatsappNumber(phone: string | null): string {
+  const digits = (phone ?? "").replace(/\D/g, "");
+  return digits.length === 10 ? `91${digits}` : digits.replace(/^0+/, "");
+}
+
 /**
- * Sends the receipt on WhatsApp. On a phone that can share files, the PDF itself goes to the share sheet (pick WhatsApp
- * and the contact). Otherwise it opens WhatsApp to the household's number with the private link in the message.
+ * Opens the household's own WhatsApp chat (even if the number is not saved in the collector's phone) with the thank-you
+ * message and the private receipt link already typed. The collector only presses send. Without a phone number it points to Edit details.
  */
-export function WhatsAppButton({ receiptId, token, number, phone, name, className }: { receiptId: string; token: string; number: string; phone: string | null; name: string; className?: string }) {
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState("");
+export function WhatsAppButton({ token, number, amount, phone, name, className }: { token: string; number: string; amount: string; phone: string | null; name: string; className?: string }) {
+  const to = whatsappNumber(phone);
 
-  async function send() {
-    setBusy(true);
-    setNote("");
-    const link = `${window.location.origin}/r/${token}`;
-    const message = `Dear ${name}, thank you for your contribution. Your receipt ${number}: ${link}`;
-    try {
-      const res = await fetch(`/api/receipts/${receiptId}/pdf`);
-      if (res.ok) {
-        const file = new File([await res.blob()], `Receipt-${number}.pdf`, { type: "application/pdf" });
-        if (navigator.canShare?.({ files: [file] })) {
-          await navigator.share({ files: [file], text: message });
-          return;
-        }
-      }
-    } catch (e) {
-      if (e instanceof DOMException && e.name === "AbortError") return; // the person closed the share sheet
-    } finally {
-      setBusy(false);
-    }
-    const digits = (phone ?? "").replace(/\D/g, "");
-    const to = digits.length === 10 ? `91${digits}` : digits;
-    window.open(`https://wa.me/${to}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
-    setNote(phone ? "" : "No phone number saved for this household: choose the contact in WhatsApp.");
-  }
-
-  return (
-    <>
-      <button type="button" onClick={send} disabled={busy} className={className}>
-        <Icon name="arrow" />
-        {busy ? "Preparing..." : "Send on WhatsApp"}
+  if (!to) {
+    return (
+      <button type="button" className={className} onClick={() => window.dispatchEvent(new CustomEvent("sheet:edit-household"))}>
+        <Icon name="phone" />Add phone to send on WhatsApp
       </button>
-      {note && <p className="w-full text-xs text-muted">{note}</p>}
-    </>
+    );
+  }
+  const message = (origin: string) => `Dear ${name}, thank you for your contribution of ${amount}. Your receipt ${number}: ${origin}/r/${token}`;
+  return (
+    <button
+      type="button"
+      className={className}
+      onClick={() => window.open(`https://wa.me/${to}?text=${encodeURIComponent(message(window.location.origin))}`, "_blank", "noopener,noreferrer")}
+    >
+      <Icon name="arrow" />Send on WhatsApp
+    </button>
   );
 }

@@ -47,7 +47,7 @@ export async function ReceiptPanel({ householdId, festivalId, canShare }: { hous
         <a href={`/r/${r.token}`} target="_blank" rel="noopener noreferrer" className={btn("secondary", "sm")}>
           <Icon name="eye" />View
         </a>
-        {household && <WhatsAppButton receiptId={r.id} token={r.token} number={r.number} phone={household.phone} name={household.headName} className={btn("secondary", "sm")} />}
+        {household && <WhatsAppButton token={r.token} number={r.number} amount={formatMoney(r.amount)} phone={household.phone} name={household.headName} className={btn("secondary", "sm")} />}
       </div>
       {household && <p className="text-xs text-muted">The receipt link in the message works until this festival is closed.</p>}
     </section>
