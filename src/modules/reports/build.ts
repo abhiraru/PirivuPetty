@@ -8,6 +8,7 @@ export const REPORTS = [
   { id: "collectors", title: "Collector statements", description: "For each collector: what they collected, handed over, still hold, and what is not yet paid in their area." },
   { id: "areas", title: "Collection by area", description: "Promised, collected and still to collect in every area." },
   { id: "pending", title: "Pending and unpaid households", description: "Every household that has not paid in full, with phone and collector." },
+  { id: "payments", title: "Payments", description: "Every payment received with method, cheque number or transaction ID. Filter by method, collector or date." },
   { id: "cheques", title: "Cheques", description: "Every cheque and where it stands." },
   { id: "expenses", title: "Expenses", description: "Spending by category and the full list." },
   { id: "income", title: "Other income", description: "Bank interest, sponsorship and other money that did not come from a household, with totals by source." },
@@ -127,6 +128,37 @@ async function pendingReport(festivalId: string): Promise<Table[]> {
       title: "Households that have not paid in full",
       cols: [ftext("area", "Area"), text("household", "Household"), text("address", "Address"), text("phone", "Phone"), ftext("collector", "Collector"), money("pledge", "Promised"), money("paid", "Paid"), money("balance", "Not paid"), ftext("status", "Status")],
       rows: pending,
+    }),
+  ];
+}
+
+/** All valid payments. `areaIds` limits it to those areas (used for a collector's own list). */
+export async function paymentsReport(festivalId: string, areaIds?: string[]): Promise<Table[]> {
+  const list = await db.collection.findMany({
+    where: { festivalId, status: "VALID", ...(areaIds ? { household: { areaId: { in: areaIds } } } : {}) },
+    orderBy: [{ collectedOn: "desc" }, { createdAt: "desc" }],
+    include: { household: { select: { headName: true, area: { select: { name: true } } } }, collector: { select: { name: true } } },
+  });
+  const METHOD = { CASH: "Cash", CHEQUE: "Cheque", ONLINE: "Online" } as const;
+  return [
+    withTotals({
+      title: "Payments",
+      dateKey: "iso",
+      cols: [
+        text("date", "Date"), text("household", "Household"), ftext("area", "Area"), ftext("collector", "Taken by"), ftext("method", "Method"),
+        text("reference", "Transaction ID / cheque no."), ftext("status", "Status"), money("amount", "Amount"),
+      ],
+      rows: list.map((c) => ({
+        iso: isoDay(c.collectedOn),
+        date: c.collectedOn.toLocaleDateString("en-IN"),
+        household: c.household.headName,
+        area: c.household.area.name,
+        collector: c.collector?.name ?? "Treasurer",
+        method: METHOD[c.mode],
+        reference: c.mode === "ONLINE" ? c.txnId ?? "" : c.mode === "CHEQUE" ? c.chequeNo ?? "" : "",
+        status: c.mode === "CHEQUE" ? (c.chequeStatus ?? "").toLowerCase() : "received",
+        amount: c.amount,
+      })),
     }),
   ];
 }
@@ -285,13 +317,13 @@ async function summaryReport(festivalId: string): Promise<Table[]> {
 }
 
 const BUILDERS: Record<string, (festivalId: string) => Promise<Table[]>> = {
-  collectors: collectorsReport, areas: areasReport, pending: pendingReport, cheques: chequesReport,
+  collectors: collectorsReport, payments: (f) => paymentsReport(f), areas: areasReport, pending: pendingReport, cheques: chequesReport,
   expenses: expensesReport, income: incomeReport, books: booksReport, summary: summaryReport,
 };
 
-export async function buildReport(id: string, festivalId: string): Promise<Report | null> {
+export async function buildReport(id: string, festivalId: string, scope?: { areaIds: string[] }): Promise<Report | null> {
   const meta = REPORTS.find((r) => r.id === id);
-  const build = BUILDERS[id];
+  const build = scope && id === "payments" ? (f: string) => paymentsReport(f, scope.areaIds) : BUILDERS[id];
   if (!meta || !build) return null;
   const festival = await db.festival.findUnique({ where: { id: festivalId } });
   if (!festival) return null;

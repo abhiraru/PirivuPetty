@@ -23,17 +23,32 @@ function show(c: Col, v: Cell) {
 }
 
 /** One report with festival picker, search, dropdown and date filters, page size, per-table paging, and an Excel link that carries the same filters. */
-export async function ReportScreen({ basePath, id, searchParams }: { basePath: string; id: string; searchParams: SP }) {
+export async function ReportScreen({
+  basePath,
+  id,
+  searchParams,
+  scope,
+  pathname: pathOverride,
+  backHref,
+}: {
+  basePath: string;
+  id: string;
+  searchParams: SP;
+  /** Limits the report to these areas (a collector's own). Scoped reports have no Excel download. */
+  scope?: { areaIds: string[] };
+  pathname?: string;
+  backHref?: string;
+}) {
   const festival = await resolveFestival(searchParams.festival);
   if (!festival) notFound();
-  const [report, festivals] = await Promise.all([buildReport(id, festival.id), db.festival.findMany({ orderBy: { year: "desc" } })]);
+  const [report, festivals] = await Promise.all([buildReport(id, festival.id, scope), db.festival.findMany({ orderBy: { year: "desc" } })]);
   if (!report) notFound();
 
   const view = parseView(searchParams);
   const options = filterOptions(report.tables);
   const dates = hasDateFilter(report.tables);
   const tables = applyView(report.tables, view, true);
-  const pathname = `${basePath}/reports/${id}`;
+  const pathname = pathOverride ?? `${basePath}/reports/${id}`;
 
   const keep: SP = {};
   for (const [k, v] of Object.entries(searchParams)) if (v && !/^p\d+$/.test(k)) keep[k] = v;
@@ -45,14 +60,16 @@ export async function ReportScreen({ basePath, id, searchParams }: { basePath: s
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
-        <Link href={`${basePath}/reports?festival=${festival.id}`} className={btn("ghost", "sm", "-ml-3")}>
-          <Icon name="back" />All reports
+        <Link href={backHref ?? `${basePath}/reports?festival=${festival.id}`} className={btn("ghost", "sm", "-ml-3")}>
+          <Icon name="back" />{backHref ? "Back" : "All reports"}
         </Link>
         <div className="flex flex-wrap gap-2">
           <PrintButton />
-          <a href={exportHref} className={btn("primary", "sm")}>
-            <Icon name="download" />Download Excel{active ? " (filtered)" : ""}
-          </a>
+          {!scope && (
+            <a href={exportHref} className={btn("primary", "sm")}>
+              <Icon name="download" />Download Excel{active ? " (filtered)" : ""}
+            </a>
+          )}
         </div>
       </div>
 

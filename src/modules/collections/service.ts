@@ -54,6 +54,9 @@ export async function recordCollection(user: SessionUser, input: CollectionInput
 
   try {
     return await db.$transaction(async (tx) => {
+      const pledge = await tx.pledge.findUnique({ where: { festivalId_householdId: { festivalId: festival.id, householdId: household.id } }, select: { amount: true } });
+      const paid = (await tx.collection.aggregate({ where: { festivalId: festival.id, householdId: household.id, status: "VALID" }, _sum: { amount: true } }))._sum.amount ?? 0;
+      if (pledge && pledge.amount > 0 && paid >= pledge.amount) throw new Error("This household has already paid in full. Raise the promise first to take more.");
       const c = await tx.collection.create({
         data: {
           festivalId: festival.id,

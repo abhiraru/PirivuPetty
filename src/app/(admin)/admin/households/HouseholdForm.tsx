@@ -11,10 +11,13 @@ export function HouseholdForm({
   areas,
   values = {},
   listHref,
+  lockArea = false,
 }: {
   areas: { id: string; name: string }[];
   values?: Values;
   listHref?: string;
+  /** Collectors may correct details but not move a household to another area. */
+  lockArea?: boolean;
 }) {
   const [state, action, pending] = useActionState(saveHouseholdAction, {});
   return (
@@ -28,10 +31,12 @@ export function HouseholdForm({
 
       <label className="text-xs font-semibold text-muted">
         Area <span className="text-bad">*</span>
-        <select name="areaId" defaultValue={values.areaId ?? ""} required className="field mt-1">
+        <select name="areaId" defaultValue={values.areaId ?? ""} required disabled={lockArea} className="field mt-1">
           <option value="" disabled>Choose area</option>
           {areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
         </select>
+        {lockArea && <input type="hidden" name="areaId" value={values.areaId} />}
+        {lockArea && <span className="mt-1 block font-normal">Only the admin can move a household to another area.</span>}
       </label>
 
       <label className="text-xs font-semibold text-muted sm:col-span-2">
