@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { writeAudit } from "@/lib/audit";
 import type { SessionUser } from "@/lib/permissions";
 import { assertBalancesValid } from "@/modules/treasury/balances";
+import { syncReceipt } from "@/modules/receipts/service";
 import { loadWorkContext } from "./access";
 import type { CollectionInput, PledgeInput } from "./schema";
 
@@ -17,6 +18,7 @@ export async function savePledge(user: SessionUser, input: PledgeInput) {
       create: { festivalId: festival.id, householdId: household.id, amount: input.amount, note: input.note ?? null, createdById: user.id },
       update: { amount: input.amount, note: input.note ?? null },
     });
+    await syncReceipt(tx, festival.id, household.id, user.id, "Promise changed");
     await writeAudit(
       {
         userId: user.id,
@@ -72,6 +74,7 @@ export async function recordCollection(user: SessionUser, input: CollectionInput
         { userId: user.id, action: "collection.create", entity: "Collection", entityId: c.id, after: { householdId: household.id, amount: c.amount, mode: c.mode } },
         tx,
       );
+      await syncReceipt(tx, festival.id, household.id, user.id, "Payment recorded");
       return c;
     });
   } catch (e) {
@@ -92,6 +95,7 @@ export async function voidCollection(user: SessionUser, collectionId: string, re
     await tx.collection.update({ where: { id: collectionId }, data: { status: "VOIDED", voidReason: reason } });
     // Refuse if the money has already moved on (handed over, deposited, spent).
     await assertBalancesValid(tx, c.festivalId);
+    await syncReceipt(tx, c.festivalId, c.householdId, user.id, `Payment voided: ${reason}`);
     await writeAudit({ userId: user.id, action: "collection.void", entity: "Collection", entityId: collectionId, before: { amount: c.amount, mode: c.mode }, after: { reason } }, tx);
   });
 }

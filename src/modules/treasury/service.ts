@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { writeAudit } from "@/lib/audit";
 import type { SessionUser } from "@/lib/permissions";
 import { assertBalancesValid, getBalances } from "./balances";
+import { syncReceipt } from "@/modules/receipts/service";
 import type { z } from "zod";
 import type { bankMoveSchema, expenseSchema } from "./schema";
 
@@ -85,6 +86,7 @@ export async function moveCheque(user: SessionUser, id: string, step: keyof type
           : { chequeStatus: rule.to },
     });
     await assertBalancesValid(tx, c.festivalId);
+    if (rule.to === "BOUNCED") await syncReceipt(tx, c.festivalId, c.householdId, user.id, "Cheque bounced");
     await writeAudit({ userId: user.id, action: `cheque.${step}`, entity: "Collection", entityId: id, before: { status: c.chequeStatus }, after: { status: rule.to } }, tx);
   });
 }

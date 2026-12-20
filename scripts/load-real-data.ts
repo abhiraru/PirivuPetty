@@ -62,6 +62,7 @@ async function main() {
     await tx.bankTransaction.deleteMany();
     await tx.expense.deleteMany();
     await tx.otherIncome.deleteMany();
+    await tx.receipt.deleteMany();
     await tx.collection.deleteMany();
     await tx.pledge.deleteMany();
     await tx.areaAssignment.deleteMany();

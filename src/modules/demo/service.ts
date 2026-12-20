@@ -80,6 +80,7 @@ export async function loadDemo(actorId: string) {
 export async function removeDemo(actorId: string) {
   return db.$transaction(
     async (tx) => {
+      await tx.receipt.deleteMany({ where: { OR: [{ festivalId: demo }, { householdId: demo }, { household: { areaId: demo } }] } });
       const counts = {
         payments: (await tx.collection.deleteMany({ where: demoCollection })).count,
         promises: (await tx.pledge.deleteMany({ where: { OR: [{ festivalId: demo }, { householdId: demo }, { household: { areaId: demo } }] } })).count,
