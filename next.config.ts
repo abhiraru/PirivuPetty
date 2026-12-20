@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Lets a phone on the same Wi-Fi load the dev server's scripts (otherwise buttons do nothing). Dev only.
+  allowedDevOrigins: ["192.168.1.3", "192.168.1.*"],
   async headers() {
     return [
       {

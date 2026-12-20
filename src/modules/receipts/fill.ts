@@ -1,4 +1,4 @@
-import { amountInWords, formatMoney, formatReceiptDate } from "./format";
+import { amountInWords, formatMoney } from "./format";
 import type { PayMode, ReceiptSnapshot } from "./snapshot";
 
 /** The words written onto the printed form, worked out once so the PDF and the web page show the same thing. */
@@ -9,7 +9,7 @@ export function receiptFill(r: { number: string; issuedAt: Date; snapshot: Recei
   const n = s.payments.length;
   return {
     number: r.number,
-    date: formatReceiptDate(r.issuedAt),
+    date: r.issuedAt.toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Kolkata" }),
     from: s.household.name,
     address: [s.household.address, s.household.area].filter((x) => x && x !== "-").join(", "),
     words: amountInWords(s.totalPaise),

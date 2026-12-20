@@ -8,7 +8,7 @@ export const FORM = {
   w: 1600,
   h: 1114,
   number: { x: 352, y: 488, size: 40 },
-  date: { x: 1262, y: 488, max: 225, size: 38 },
+  date: { x: 1262, y: 488, max: 225, size: 36 },
   from: { x: 730, y: 572, max: 755, size: 42 },
   address: { x: 292, y: 636, max: 1195, size: 38 },
   words: { x: 592, y: 697, max: 895, size: 38 },
