@@ -30,14 +30,20 @@ export async function ReportScreen({
   scope,
   pathname: pathOverride,
   backHref,
+  title,
+  hideFilters = [],
 }: {
   basePath: string;
   id: string;
   searchParams: SP;
   /** Limits the report to these areas (a collector's own). Scoped reports have no Excel download. */
-  scope?: { areaIds: string[] };
+  scope?: { collectorId: string };
   pathname?: string;
   backHref?: string;
+  /** Replaces the report's own title. */
+  title?: string;
+  /** Filter columns not to offer (a collector never picks their own name or area). */
+  hideFilters?: string[];
 }) {
   const festival = await resolveFestival(searchParams.festival);
   if (!festival) notFound();
@@ -45,7 +51,7 @@ export async function ReportScreen({
   if (!report) notFound();
 
   const view = parseView(searchParams);
-  const options = filterOptions(report.tables);
+  const options = filterOptions(report.tables).filter((o) => !hideFilters.includes(o.key));
   const dates = hasDateFilter(report.tables);
   const tables = applyView(report.tables, view, true);
   const pathname = pathOverride ?? `${basePath}/reports/${id}`;
@@ -73,15 +79,17 @@ export async function ReportScreen({
         </div>
       </div>
 
-      <PageHeader title={report.title} subtitle={`${report.festivalName}${active ? " · filters applied" : ""}`} />
+      <PageHeader title={title ?? report.title} subtitle={`${report.festivalName}${active ? " · filters applied" : ""}`} />
 
       <form className="card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4 print:hidden" aria-label="Report filters">
-        <label className="text-xs font-semibold text-muted">
-          Festival
-          <select name="festival" defaultValue={festival.id} className="field mt-1">
-            {festivals.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-          </select>
-        </label>
+        {!scope && (
+          <label className="text-xs font-semibold text-muted">
+            Festival
+            <select name="festival" defaultValue={festival.id} className="field mt-1">
+              {festivals.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+            </select>
+          </label>
+        )}
         {searchable && (
           <label className="text-xs font-semibold text-muted">
             Search

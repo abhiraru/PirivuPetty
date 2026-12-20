@@ -63,7 +63,7 @@ export const COLLECTOR_GROUPS: NavGroup[] = [
       { href: "/collector", label: "Today", icon: "home", exact: true },
       { href: "/collector/households", label: "My households", icon: "users", exact: true },
       { href: "/collector/households/new", label: "Add household", icon: "plus" },
-      { href: "/collector/payments", label: "My payments", icon: "chart" },
+      { href: "/collector/payments", label: "My statement", icon: "chart" },
       { href: "/collector/handover", label: "Cash & handover", icon: "wallet" },
     ],
   },
@@ -73,6 +73,7 @@ export const COLLECTOR_TABS: TabItem[] = [
   { href: "/collector", label: "Today", icon: "home", exact: true },
   { href: "/collector/households", label: "Households", icon: "users" },
   { href: "/collector/handover", label: "Cash", icon: "wallet" },
+  { href: "/collector/payments", label: "Statement", icon: "chart" },
   { href: "/account", label: "Me", icon: "user" },
 ];
 
