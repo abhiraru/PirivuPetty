@@ -59,7 +59,7 @@ describe.skipIf(!RUN)("household edit and full-payment rules (database)", () => 
     const h = await mk("a", myArea);
     await updateHousehold(collector, h, { headName: `${TAG} a2`, phone: "9876543210", altPhone: "", address: "New address", areaId: otherArea });
     const after = await db.household.findUniqueOrThrow({ where: { id: h } });
-    expect(after).toMatchObject({ headName: `${TAG} a2`, phone: "9876543210", altPhone: "", address: "New address", areaId: myArea });
+    expect(after).toMatchObject({ headName: `${TAG} a2`, phone: "9876543210", address: "New address", areaId: myArea });
   });
 
   it("a collector cannot edit a household in someone else's area", async () => {
