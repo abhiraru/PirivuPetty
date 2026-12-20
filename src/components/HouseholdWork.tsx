@@ -7,6 +7,7 @@ import { getLedger } from "@/modules/collections/queries";
 import { getActiveFestival } from "@/modules/festivals/queries";
 import { statusOf } from "@/modules/reports/data";
 import { CollectionForm, PledgeForm, VoidForm } from "./CollectionForms";
+import { ReceiptPanel } from "./ReceiptPanel";
 import { ProgressBar } from "./ui/ProgressBar";
 import { Sheet } from "./ui/Sheet";
 import { StatusChip } from "./ui/StatusChip";
@@ -105,6 +106,8 @@ export async function HouseholdWork({
         </dl>
 
         <ProgressBar paid={paid} pledged={pledge?.amount ?? null} label="Household payment progress" />
+
+        <ReceiptPanel householdId={household.id} festivalId={festival.id} canShare={!readOnly} />
 
         {readOnly && pledge?.note && (
           <p className="rounded-xl bg-subtle px-3.5 py-2 text-xs text-muted">

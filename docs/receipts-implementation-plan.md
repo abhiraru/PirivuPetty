@@ -71,3 +71,16 @@ Only if you want it. Needs your Meta setup (business account, dedicated number, 
 
 ## What I need from you
 Approve this plan, or change any of the nine defaults. Open item that needs your words, not a default: the final receipt wording (committee name, any registration number, any signature line).
+
+## Status (M0 to M5 done, locally)
+Built and tested on branch `receipts`. Not pushed. WhatsApp (share button and Stage 2) is deliberately not in this branch.
+
+Differences from the plan above, and why:
+- **No per-IP rate limit** on the public link. The token is 128 random bits, so guessing is not feasible, and an in-memory limiter does not work across serverless instances. Unknown, cancelled and closed links all return the same 404.
+- **Import undo deletes** the receipts of households that the import created (the household itself is deleted, and the database would refuse otherwise), so those numbers leave a gap. For households that already existed, the receipt is re-checked and cancelled if needed.
+- **Extra payment after issue:** the receipt is refreshed in place (same number and link) instead of being cancelled and re-issued.
+- **Receipt indicator in household lists:** skipped for now; the receipt strip is on the household page.
+- **PRESIDENT:** can view and download; the Copy link button is hidden for read-only roles.
+- Found and fixed during testing: two simultaneous payments for one household deadlocked on a database lock; the lock level was changed and a test now guards it.
+
+Still to do (M6, after your local testing): live JSON export, push, PR, deploy, then `scripts/backfill-receipts.ts` (dry run first) against live.
