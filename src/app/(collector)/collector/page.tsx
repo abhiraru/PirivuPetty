@@ -52,6 +52,7 @@ export default async function CollectorHome() {
     );
   }
 
+  const online = o.byMode.find((m) => m.label === "Online")?.value ?? 0;
   return (
     <div className="space-y-5">
       <WelcomeHeader name={user.name} subtitle={`${festival.name} · ${areaNames.join(", ")}`}>
@@ -72,6 +73,10 @@ export default async function CollectorHome() {
             <div className="min-w-[8.5rem] rounded-2xl bg-[var(--hero-soft)] px-3.5 py-2.5">
               <p className="text-xs opacity-75">Cash with you</p>
               <p className="text-lg font-bold tabular-nums">{formatINR(summary.holding)}</p>
+            </div>
+            <div className="min-w-[8.5rem] rounded-2xl bg-[var(--hero-soft)] px-3.5 py-2.5">
+              <p className="text-xs opacity-75">Online collected</p>
+              <p className="text-lg font-bold tabular-nums">{formatINR(online)}</p>
             </div>
             <div className="min-w-[7rem] rounded-2xl bg-[var(--hero-soft)] px-3.5 py-2.5">
               <p className="text-xs opacity-75">Households</p>
@@ -181,6 +186,7 @@ export default async function CollectorHome() {
             <Kpi label="Collected" value={formatINR(o.collected)} hint={o.byMode.length ? o.byMode.map((m) => m.label).join(" · ") : "Nothing yet"} />
             <Kpi label="Pending" value={formatINR(o.pending)} tone={o.pending > 0 ? "warn" : undefined} hint={`${o.pendingHouseholds} owe`} />
             <Kpi label="Cash with you" value={formatINR(summary.holding)} hint="Not yet handed over" />
+            <Kpi label="Online collected" value={formatINR(online)} hint="Straight to the bank, nothing to hand over" />
           </section>
 
           <ChartCard title="How people paid">
