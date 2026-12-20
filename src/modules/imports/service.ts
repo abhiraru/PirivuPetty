@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { writeAudit } from "@/lib/audit";
 import { assertBalancesValid } from "@/modules/treasury/balances";
+import { syncReceipt } from "@/modules/receipts/service";
 import { householdKey, norm, paymentStatus, type CleanRow } from "./validate";
 
 type Client = Prisma.TransactionClient | typeof db;
@@ -168,6 +169,8 @@ export async function commitImport(actorId: string, fileName: string, rows: Clea
             },
           });
           createdPayments++;
+          // A row that pays the promise in full gets its receipt straight away.
+          await syncReceipt(tx, x.festivalId, householdId, actorId, "Imported payment");
         }
       }
 
@@ -200,8 +203,17 @@ export async function undoImport(actorId: string, batchId: string) {
     if (usedFestivals > 0) throw new Error("A festival created by this import is now in use, so it can't be undone.");
 
     const festivalIds = (await tx.collection.findMany({ where: { importBatchId: batchId }, select: { festivalId: true }, distinct: ["festivalId"] })).map((c) => c.festivalId);
+    // Households this import created are about to be deleted, so their receipts go with them. For households that
+    // already existed, the receipt is re-checked once the imported money is gone.
+    const touched = await tx.collection.findMany({
+      where: { importBatchId: batchId, household: { importBatchId: null } },
+      select: { festivalId: true, householdId: true },
+      distinct: ["festivalId", "householdId"],
+    });
+    await tx.receipt.deleteMany({ where: { household: { importBatchId: batchId } } });
     await tx.collection.deleteMany({ where: { importBatchId: batchId } });
     await tx.pledge.deleteMany({ where: { importBatchId: batchId } });
+    for (const t of touched) await syncReceipt(tx, t.festivalId, t.householdId, actorId, "Import undone");
     await tx.household.deleteMany({ where: { importBatchId: batchId } });
     await tx.festival.deleteMany({ where: { importBatchId: batchId } });
     await tx.area.deleteMany({ where: { importBatchId: batchId, households: { none: {} }, assignments: { none: {} } } });

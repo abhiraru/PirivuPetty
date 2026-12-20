@@ -8,12 +8,12 @@ import { createHousehold, setHouseholdActive, updateHousehold } from "./service"
 
 export async function saveHouseholdAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const id = String(formData.get("id") ?? "");
-  // Editing is admin-only; adding is also open to collectors (limited to their areas in the service).
-  const user = id ? await requireRole("ADMIN") : await requireRole("ADMIN", "COLLECTOR");
+  // Admins and collectors may add and edit; a collector is limited to their own areas in the service.
+  const user = await requireRole("ADMIN", "COLLECTOR");
   const parsed = householdSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   try {
-    if (id) await updateHousehold(user.id, id, parsed.data);
+    if (id) await updateHousehold(user, id, parsed.data);
     else await createHousehold(user, parsed.data);
   } catch (e) {
     return { error: (e as Error).message };

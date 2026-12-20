@@ -115,3 +115,15 @@ export async function collectorSummary(festivalId: string, collectorId: string) 
     holding: cash - (handedOver._sum.amount ?? 0),
   };
 }
+
+
+/** True when the household has a promise above zero and has paid at least that much in the active festival. */
+export async function isPaidInFull(householdId: string): Promise<boolean> {
+  const festival = await db.festival.findFirst({ where: { status: "ACTIVE" }, select: { id: true } });
+  if (!festival) return false;
+  const [pledge, paid] = await Promise.all([
+    db.pledge.findUnique({ where: { festivalId_householdId: { festivalId: festival.id, householdId } }, select: { amount: true } }),
+    db.collection.aggregate({ where: { festivalId: festival.id, householdId, status: "VALID" }, _sum: { amount: true } }),
+  ]);
+  return !!pledge && pledge.amount > 0 && (paid._sum.amount ?? 0) >= pledge.amount;
+}

@@ -36,12 +36,27 @@ export async function createHousehold(user: SessionUser, input: Input) {
   });
 }
 
-export async function updateHousehold(actorId: string, id: string, input: Input) {
+/**
+ * Admin may change anything. A collector may correct details (name, phone, address, notes) of a household in an area
+ * assigned to them, but never move it to another area: any area they send is ignored.
+ */
+export async function updateHousehold(user: SessionUser, id: string, input: Input) {
+  if (user.role !== "ADMIN" && user.role !== "COLLECTOR") throw new Error("Only admins and collectors can edit households.");
   await db.$transaction(async (tx) => {
     const before = await tx.household.findUniqueOrThrow({ where: { id } });
+    if (user.role === "COLLECTOR") {
+      const festival = await tx.festival.findFirst({ where: { status: "ACTIVE" } });
+      if (!festival) throw new Error("There is no active festival.");
+      if (!canWorkOnArea(user, before.areaId, await assignedAreaIds(festival.id, user.id))) throw new Error("You can only edit households in your own area.");
+      input = { ...input, areaId: before.areaId };
+    }
+    const dup = await tx.household.findFirst({
+      where: { id: { not: id }, headName: { equals: input.headName, mode: "insensitive" }, address: { equals: input.address, mode: "insensitive" } },
+    });
+    if (dup) throw new Error("Another household with this name and address already exists.");
     await tx.household.update({ where: { id }, data: clean(input) });
     await writeAudit(
-      { userId: actorId, action: "household.update", entity: "Household", entityId: id, before: clean(before as unknown as Input), after: clean(input) },
+      { userId: user.id, action: "household.update", entity: "Household", entityId: id, before: clean(before as unknown as Input), after: clean(input) },
       tx,
     );
   });

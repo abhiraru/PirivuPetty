@@ -6,7 +6,10 @@ import { assignedAreaIds, canViewArea } from "@/modules/collections/access";
 import { getLedger } from "@/modules/collections/queries";
 import { getActiveFestival } from "@/modules/festivals/queries";
 import { statusOf } from "@/modules/reports/data";
+import { HouseholdForm } from "@/app/(admin)/admin/households/HouseholdForm";
+import { listAreasWithCounts } from "@/modules/areas/queries";
 import { CollectionForm, PledgeForm, VoidForm } from "./CollectionForms";
+import { ReceiptPanel } from "./ReceiptPanel";
 import { ProgressBar } from "./ui/ProgressBar";
 import { Sheet } from "./ui/Sheet";
 import { StatusChip } from "./ui/StatusChip";
@@ -52,6 +55,9 @@ export async function HouseholdWork({
       : undefined;
 
   const status = statusOf(pledge?.amount ?? null, paid);
+  const paidInFull = !!pledge && pledge.amount > 0 && paid >= pledge.amount;
+  const canEdit = !readOnly && (user.role === "ADMIN" || user.role === "COLLECTOR");
+  const areaChoices = canEdit ? (user.role === "ADMIN" ? await listAreasWithCounts() : [{ id: household.area.id, name: household.area.name }]) : [];
 
   return (
     <div className="space-y-5">
@@ -67,7 +73,24 @@ export async function HouseholdWork({
               </span>
             )}
           </div>
-          {!readOnly && (
+          <div className="flex flex-wrap items-center gap-2">
+          {canEdit && (
+            <Sheet
+              triggerLabel="Edit details"
+              triggerIcon="user"
+              triggerVariant="secondary"
+              eventId="edit-household"
+              title={`Edit · ${household.headName}`}
+              subtitle="Fix the name, phone or address. Receipts already issued are not changed."
+            >
+              <HouseholdForm
+                areas={areaChoices}
+                lockArea={user.role === "COLLECTOR"}
+                values={{ id: household.id, headName: household.headName, phone: household.phone, altPhone: household.altPhone, address: household.address, areaId: household.areaId, notes: household.notes }}
+              />
+            </Sheet>
+          )}
+          {!readOnly && !paidInFull && (
             <Sheet
               triggerLabel="Record payment"
               triggerIcon="plus"
@@ -85,7 +108,13 @@ export async function HouseholdWork({
               />
             </Sheet>
           )}
+          </div>
         </div>
+        {!readOnly && paidInFull && (
+          <p className="rounded-xl bg-good-bg px-3.5 py-2.5 text-xs font-medium text-good">
+            Paid in full. To take more, raise the promise below first.
+          </p>
+        )}
 
         <dl className="grid grid-cols-3 gap-3 rounded-2xl bg-subtle p-3.5 text-sm">
           <div>
@@ -105,6 +134,8 @@ export async function HouseholdWork({
         </dl>
 
         <ProgressBar paid={paid} pledged={pledge?.amount ?? null} label="Household payment progress" />
+
+        <ReceiptPanel householdId={household.id} festivalId={festival.id} canShare={!readOnly} />
 
         {readOnly && pledge?.note && (
           <p className="rounded-xl bg-subtle px-3.5 py-2 text-xs text-muted">

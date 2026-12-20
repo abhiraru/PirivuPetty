@@ -63,6 +63,11 @@ enum IncomeSource {
   OTHER
 }
 
+enum ReceiptStatus {
+  ISSUED
+  CANCELLED
+}
+
 enum BankTxnType {
   DEPOSIT_CASH
   WITHDRAWAL
@@ -104,6 +109,7 @@ model Festival {
   reconAt       DateTime?
   reconById     String?
   isHistorical  Boolean        @default(false)
+  receiptSeq    Int            @default(0)
   importBatchId String?
   createdAt     DateTime       @default(now())
 
@@ -116,6 +122,7 @@ model Festival {
   bankTxns        BankTransaction[]
   expenses        Expense[]
   otherIncome     OtherIncome[]
+  receipts        Receipt[]
 }
 
 model Area {
@@ -158,6 +165,7 @@ model Household {
   area        Area         @relation(fields: [areaId], references: [id])
   pledges     Pledge[]
   collections Collection[]
+  receipts    Receipt[]
 
   @@index([areaId])
 }
@@ -309,4 +317,30 @@ model OtherIncome {
   festival Festival @relation(fields: [festivalId], references: [id])
 
   @@index([festivalId])
+}
+
+/**
+ * Proof that a household has paid its promise in full for a festival. One ISSUED receipt per household and festival
+ * (enforced by a partial unique index in the migration). The snapshot freezes what the receipt shows.
+ */
+model Receipt {
+  id           String        @id @default(cuid())
+  festivalId   String
+  householdId  String
+  seq          Int
+  number       String
+  amount       Int
+  token        String        @unique
+  snapshot     Json
+  status       ReceiptStatus @default(ISSUED)
+  cancelReason String?
+  issuedAt     DateTime      @default(now())
+  issuedById   String?
+  cancelledAt  DateTime?
+
+  festival  Festival  @relation(fields: [festivalId], references: [id])
+  household Household @relation(fields: [householdId], references: [id])
+
+  @@unique([festivalId, seq])
+  @@index([festivalId, householdId])
 }
