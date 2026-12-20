@@ -1,3 +1,4 @@
+import { normalizeMobile } from "@/lib/phone";
 import { rupeesToPaise } from "@/lib/money";
 import type { RawRow } from "./parse";
 
@@ -84,8 +85,9 @@ export function validateRows(rows: RawRow[]): RowResult[] {
       seen.add(dupKey);
     }
 
-    const phone = row.phone.replace(/[^\d+]/g, "");
-    if (row.phone && phone.replace(/\D/g, "").length < 7) return fail(`Phone "${row.phone}" looks wrong`);
+    const mobile = normalizeMobile(row.phone);
+    if (!mobile.ok) return fail(`Phone "${row.phone}" is not a 10-digit mobile number`);
+    const phone = mobile.value;
 
     return {
       line: row.line,

@@ -19,7 +19,7 @@ const hhIds: string[] = [];
 const userIds: string[] = [];
 
 const mk = async (name: string, areaId: string) => {
-  const h = await db.household.create({ data: { headName: `${TAG} ${name}`, address: `${TAG} addr ${name}`, areaId } });
+  const h = await db.household.create({ data: { headName: `${TAG} ${name}`, phone: "", altPhone: "", address: `${TAG} addr ${name}`, areaId } });
   hhIds.push(h.id);
   return h.id;
 };
@@ -57,22 +57,22 @@ describe.skipIf(!RUN)("household edit and full-payment rules (database)", () => 
 
   it("a collector can fix the phone and address in their area, but the area never changes", async () => {
     const h = await mk("a", myArea);
-    await updateHousehold(collector, h, { headName: `${TAG} a2`, phone: "9876543210", address: "New address", areaId: otherArea });
+    await updateHousehold(collector, h, { headName: `${TAG} a2`, phone: "9876543210", altPhone: "", address: "New address", areaId: otherArea });
     const after = await db.household.findUniqueOrThrow({ where: { id: h } });
-    expect(after).toMatchObject({ headName: `${TAG} a2`, phone: "9876543210", address: "New address", areaId: myArea });
+    expect(after).toMatchObject({ headName: `${TAG} a2`, phone: "9876543210", altPhone: "", address: "New address", areaId: myArea });
   });
 
   it("a collector cannot edit a household in someone else's area", async () => {
     const h = await mk("b", otherArea);
-    await expect(updateHousehold(collector, h, { headName: "x x", address: "y y", areaId: otherArea })).rejects.toThrow(/own area/);
+    await expect(updateHousehold(collector, h, { headName: "x x", phone: "", altPhone: "", address: "y y", areaId: otherArea })).rejects.toThrow(/own area/);
   });
 
   it("an admin can move a household, and a duplicate name and address is refused", async () => {
     const h = await mk("c", myArea);
-    await updateHousehold(admin, h, { headName: `${TAG} c`, address: `${TAG} addr c`, areaId: otherArea });
+    await updateHousehold(admin, h, { headName: `${TAG} c`, phone: "", altPhone: "", address: `${TAG} addr c`, areaId: otherArea });
     expect((await db.household.findUniqueOrThrow({ where: { id: h } })).areaId).toBe(otherArea);
     const d = await mk("d", myArea);
-    await expect(updateHousehold(admin, d, { headName: `${TAG} c`.toUpperCase(), address: `${TAG} addr c`, areaId: myArea })).rejects.toThrow(/already exists/);
+    await expect(updateHousehold(admin, d, { headName: `${TAG} c`.toUpperCase(), phone: "", altPhone: "", address: `${TAG} addr c`, areaId: myArea })).rejects.toThrow(/already exists/);
   });
 
   it("refuses a payment once the promise is paid in full, and allows it after the promise is raised", async () => {
