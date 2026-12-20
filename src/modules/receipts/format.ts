@@ -27,3 +27,31 @@ export function wrapText(text: string, maxWidth: number, width: (s: string) => n
   lines.push(line);
   return lines;
 }
+
+const ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+const TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+
+function below1000(n: number): string {
+  const parts: string[] = [];
+  if (n >= 100) parts.push(`${ONES[Math.floor(n / 100)]} Hundred`);
+  const r = n % 100;
+  if (r) parts.push(r < 20 ? ONES[r] : `${TENS[Math.floor(r / 10)]}${r % 10 ? ` ${ONES[r % 10]}` : ""}`);
+  return parts.join(" ");
+}
+
+/** Amount in words the Indian way (lakh, crore): 350000 paise -> "Three Thousand Five Hundred Rupees Only". */
+export function amountInWords(paise: number): string {
+  const rupees = Math.floor(paise / 100);
+  const ps = paise % 100;
+  const units: [number, string][] = [[10000000, "Crore"], [100000, "Lakh"], [1000, "Thousand"]];
+  let n = rupees;
+  const parts: string[] = [];
+  for (const [size, name] of units) {
+    const q = Math.floor(n / size);
+    if (q) parts.push(`${below1000(q)} ${name}`);
+    n %= size;
+  }
+  if (n) parts.push(below1000(n));
+  const words = parts.join(" ") || "Zero";
+  return `${words} Rupees${ps ? ` and ${below1000(ps)} Paise` : ""} Only`;
+}

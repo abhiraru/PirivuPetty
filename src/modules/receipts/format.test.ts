@@ -33,3 +33,14 @@ describe("wrapText", () => {
     expect(wrapText("", 100, w)).toEqual([""]);
   });
 });
+
+import { amountInWords } from "./format";
+describe("amountInWords", () => {
+  it("writes Indian-style words", () => {
+    expect(amountInWords(350000)).toBe("Three Thousand Five Hundred Rupees Only");
+    expect(amountInWords(10000000)).toBe("One Lakh Rupees Only");
+    expect(amountInWords(12345600)).toBe("One Lakh Twenty Three Thousand Four Hundred Fifty Six Rupees Only");
+    expect(amountInWords(50)).toBe("Zero Rupees and Fifty Paise Only");
+    expect(amountInWords(10000)).toBe("One Hundred Rupees Only");
+  });
+});

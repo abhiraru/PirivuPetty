@@ -1,16 +1,18 @@
 import { formatMoney, formatReceiptDate } from "@/modules/receipts/format";
 import { getHouseholdReceipt } from "@/modules/receipts/service";
-import { CopyLinkButton } from "./CopyLinkButton";
+import { db } from "@/lib/db";
+import { WhatsAppButton } from "./WhatsAppButton";
 import { Icon } from "./ui/Icon";
 import { btn } from "./ui/btn";
 
 /**
  * The receipt strip on a household page. A receipt exists once the household has paid in full, and is replaced
- * automatically if a payment is voided. `canShare` is false for read-only roles: they may view and download, not copy the link.
+ * automatically if a payment is voided. `canShare` is false for read-only roles: they may view and download, not send.
  */
 export async function ReceiptPanel({ householdId, festivalId, canShare }: { householdId: string; festivalId: string; canShare: boolean }) {
   const r = await getHouseholdReceipt(householdId, festivalId);
   if (!r) return null;
+  const household = r.status === "ISSUED" && canShare ? await db.household.findUnique({ where: { id: householdId }, select: { phone: true, headName: true } }) : null;
 
   if (r.status === "CANCELLED") {
     return (
@@ -45,9 +47,9 @@ export async function ReceiptPanel({ householdId, festivalId, canShare }: { hous
         <a href={`/r/${r.token}`} target="_blank" rel="noopener noreferrer" className={btn("secondary", "sm")}>
           <Icon name="eye" />View
         </a>
-        {canShare && <CopyLinkButton path={`/r/${r.token}`} className={btn("secondary", "sm")} />}
+        {household && <WhatsAppButton receiptId={r.id} token={r.token} number={r.number} phone={household.phone} name={household.headName} className={btn("secondary", "sm")} />}
       </div>
-      {canShare && <p className="text-xs text-muted">The link works until this festival is closed.</p>}
+      {household && <p className="text-xs text-muted">The receipt link in the message works until this festival is closed.</p>}
     </section>
   );
 }

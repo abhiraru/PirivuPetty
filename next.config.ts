@@ -25,8 +25,8 @@ const nextConfig: NextConfig = {
   },
   // The receipt PDF reads its fonts from disk, so the deployment must ship them with those routes.
   outputFileTracingIncludes: {
-    "/r/*": ["./src/modules/receipts/fonts/**/*"],
-    "/api/receipts/*": ["./src/modules/receipts/fonts/**/*"],
+    "/r/*": ["./src/modules/receipts/fonts/**/*", "./public/receipt-form.jpg"],
+    "/api/receipts/*": ["./src/modules/receipts/fonts/**/*", "./public/receipt-form.jpg"],
   },
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
   turbopack: {
