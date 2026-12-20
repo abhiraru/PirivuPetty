@@ -23,7 +23,11 @@ const mk = async (name: string, areaId: string) => {
   hhIds.push(h.id);
   return h.id;
 };
-const input = (h: string, amount: number) => ({ householdId: h, amount, mode: "CASH" as const, collectedOn: new Date() });
+const input = (h: string, amount: number) => ({
+  householdId: h, amount, mode: "CASH" as const, collectedOn: new Date(),
+  txnId: undefined, chequeNo: undefined, chequeBank: undefined, chequeDate: undefined, collectedBy: undefined,
+});
+const promise = (h: string, amount: number) => ({ householdId: h, amount, note: undefined });
 
 describe.skipIf(!RUN)("household edit and full-payment rules (database)", () => {
   beforeAll(async () => {
@@ -73,10 +77,10 @@ describe.skipIf(!RUN)("household edit and full-payment rules (database)", () => 
 
   it("refuses a payment once the promise is paid in full, and allows it after the promise is raised", async () => {
     const h = await mk("e", myArea);
-    await savePledge(collector, { householdId: h, amount: 100000 });
+    await savePledge(collector, promise(h, 100000));
     await recordCollection(collector, input(h, 100000));
     await expect(recordCollection(collector, input(h, 5000))).rejects.toThrow(/paid in full/);
-    await savePledge(collector, { householdId: h, amount: 150000 });
+    await savePledge(collector, promise(h, 150000));
     await recordCollection(collector, input(h, 50000));
     await expect(recordCollection(collector, input(h, 100))).rejects.toThrow(/paid in full/);
   });
