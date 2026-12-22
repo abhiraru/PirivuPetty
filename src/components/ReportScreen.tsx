@@ -7,7 +7,7 @@ import { formatINR } from "@/lib/money";
 import { PAGE_SIZES } from "@/lib/pagination";
 import { buildReport } from "@/modules/reports/build";
 import { viewSlug, type Cell, type Col } from "@/modules/reports/types";
-import { applyView, filterOptions, hasDateFilter, parseView } from "@/modules/reports/view";
+import { applyView, filterOptions, hasAmountFilter, hasDateFilter, parseView } from "@/modules/reports/view";
 import { PageHeader } from "./PageHeader";
 import { Pager } from "./Pager";
 import { PrintButton } from "./PrintButton";
@@ -58,6 +58,8 @@ export async function ReportScreen({
   const active_table = report.tables[current];
   const options = filterOptions([active_table]).filter((o) => !hideFilters.includes(o.key));
   const dates = hasDateFilter([active_table]);
+  const amounts = hasAmountFilter([active_table]);
+  const amountLabel = active_table.cols.find((c) => c.amountFilter)?.label ?? "Amount";
   const t = applyView(report.tables, view, true)[current];
   const cols = t.cols.filter((c) => !hideFilters.includes(c.key));
   const pathname = pathOverride ?? `${basePath}/reports/${id}`;
@@ -67,7 +69,7 @@ export async function ReportScreen({
   keep.festival = festival.id;
   keep.view = slugs[current];
   const exportHref = `/api/reports/${id}/export?${new URLSearchParams(Object.entries(keep).filter(([k]) => k !== "size") as [string, string][]).toString()}`;
-  const active = Object.keys(searchParams).some((k) => (k === "q" || k.startsWith("f_") || k === "from" || k === "to") && searchParams[k]);
+  const active = Object.keys(searchParams).some((k) => (k === "q" || k.startsWith("f_") || k === "from" || k === "to" || k === "amt") && searchParams[k]);
   const searchable = active_table.cols.some((c) => c.kind === "text" || !c.kind) && active_table.rows.length > 0;
 
   return (
@@ -124,6 +126,19 @@ export async function ReportScreen({
               <input type="date" name="to" defaultValue={view.to} className="field mt-1" />
             </label>
           </>
+        )}
+        {amounts && (
+          <div className="text-xs font-semibold text-muted">
+            {amountLabel} (₹)
+            <div className="mt-1 flex gap-2">
+              <select name="amt_op" defaultValue={view.amtOp ?? "gt"} aria-label={`${amountLabel} comparison`} className="field w-36 shrink-0">
+                <option value="lt">Less than</option>
+                <option value="eq">Equal to</option>
+                <option value="gt">Greater than</option>
+              </select>
+              <input name="amt" inputMode="decimal" defaultValue={view.amt !== undefined ? String(view.amt / 100) : ""} placeholder="e.g. 500" aria-label={`${amountLabel} in rupees`} className="field min-w-0" />
+            </div>
+          </div>
         )}
         <div className="text-xs font-semibold text-muted">
           Rows per page

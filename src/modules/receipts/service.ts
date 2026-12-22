@@ -21,7 +21,7 @@ export async function syncReceipt(tx: Tx, festivalId: string, householdId: strin
   const [festival, household, pledge, payments, issued] = await Promise.all([
     tx.festival.findUniqueOrThrow({ where: { id: festivalId }, select: { name: true, year: true } }),
     tx.household.findUnique({ where: { id: householdId }, select: { headName: true, address: true, area: { select: { name: true } } } }),
-    tx.pledge.findUnique({ where: { festivalId_householdId: { festivalId, householdId } }, select: { amount: true } }),
+    tx.pledge.findUnique({ where: { festivalId_householdId: { festivalId, householdId } }, select: { amount: true, note: true } }),
     tx.collection.findMany({
       where: { festivalId, householdId, status: "VALID" },
       select: { id: true, amount: true, mode: true, collectedOn: true, txnId: true, chequeNo: true, collector: { select: { name: true } } },
@@ -39,6 +39,7 @@ export async function syncReceipt(tx: Tx, festivalId: string, householdId: strin
       festival,
       household: { headName: household.headName, address: household.address, areaName: household.area.name },
       pledgePaise: pledge?.amount ?? 0,
+      note: pledge?.note,
       payments: payments.map((p) => ({ id: p.id, amount: p.amount, mode: p.mode, collectedOn: p.collectedOn, txnId: p.txnId, chequeNo: p.chequeNo, collectorName: p.collector?.name ?? null })),
     });
 

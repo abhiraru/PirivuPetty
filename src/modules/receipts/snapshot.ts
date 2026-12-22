@@ -12,6 +12,8 @@ export type ReceiptSnapshot = {
   festivalYear: number;
   household: { name: string; address: string; area: string };
   pledgePaise: number;
+  /** The optional note written with the promise. Missing on receipts issued before notes were printed. */
+  note?: string | null;
   totalPaise: number;
   payments: { date: string; mode: PayMode; amountPaise: number; reference: string | null; receivedBy: string | null }[];
 };
@@ -25,6 +27,7 @@ export function buildSnapshot(i: {
   festival: { name: string; year: number };
   household: { headName: string; address: string; areaName: string };
   pledgePaise: number;
+  note?: string | null;
   payments: PaymentIn[];
 }): ReceiptSnapshot {
   const sorted = [...i.payments].sort((a, b) => a.collectedOn.getTime() - b.collectedOn.getTime() || a.id.localeCompare(b.id));
@@ -34,6 +37,7 @@ export function buildSnapshot(i: {
     festivalYear: i.festival.year,
     household: { name: i.household.headName, address: i.household.address, area: i.household.areaName },
     pledgePaise: i.pledgePaise,
+    note: i.note?.trim() || null,
     totalPaise: sorted.reduce((s, p) => s + p.amount, 0),
     payments: sorted.map((p) => ({
       date: istDay(p.collectedOn),
