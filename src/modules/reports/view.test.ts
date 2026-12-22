@@ -8,7 +8,7 @@ const table: Table = {
     { key: "collector", label: "Collector", kind: "text", filter: true },
     { key: "area", label: "Area", kind: "text", filter: true },
     { key: "household", label: "Household", kind: "text" },
-    { key: "balance", label: "Not paid", kind: "money" },
+    { key: "balance", label: "Not paid", kind: "money", amountFilter: true },
   ],
   dateKey: "iso",
   rows: [
@@ -86,5 +86,26 @@ describe("viewSlug", () => {
     expect(viewSlug({ title: "Payments taken", tab: "Payments", cols: [], rows: [] })).toBe("payments");
     expect(viewSlug({ title: "Households to follow up", tab: "Follow-up", cols: [], rows: [] })).toBe("follow-up");
     expect(viewSlug({ title: "Cash book (treasurer's cash)", cols: [], rows: [] })).toBe("cash-book-treasurer-s-cash");
+  });
+});
+
+
+describe("amount filter", () => {
+  it("reads the operator and rupees as paise, ignoring junk", () => {
+    expect(parseView({ amt_op: "lt", amt: "5.5" })).toMatchObject({ amtOp: "lt", amt: 550 });
+    expect(parseView({ amt: "300" })).toMatchObject({ amtOp: "eq", amt: 30000 });
+    expect(parseView({ amt_op: "gt", amt: "abc" }).amt).toBeUndefined();
+    expect(parseView({ amt_op: "gt" }).amtOp).toBeUndefined();
+  });
+  it("filters less than, equal to and greater than on the amount column", () => {
+    const names = (o: Record<string, string>) => applyView([table], parseView(o), true)[0].rows.map((r) => r.household);
+    expect(names({ amt_op: "lt", amt: "2" })).toEqual(["Anand Kumar"]);
+    expect(names({ amt_op: "eq", amt: "2" })).toEqual(["Meena Devi"]);
+    expect(names({ amt_op: "gt", amt: "3" })).toEqual(["Anand Rao"]);
+  });
+  it("combines with other filters and recomputes the total", () => {
+    const [t] = applyView([{ ...table, totalRow: {} }], parseView({ amt_op: "gt", amt: "1", f_collector: "Arun" }), true);
+    expect(t.rows).toHaveLength(2);
+    expect(t.totalRow?.balance).toBe(700);
   });
 });

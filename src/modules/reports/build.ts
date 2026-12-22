@@ -36,6 +36,8 @@ const int = (key: string, label: string) => ({ key, label, kind: "int" as const 
 const text = (key: string, label: string) => ({ key, label, kind: "text" as const });
 /** A text column that also becomes a dropdown filter on the report screen. */
 const ftext = (key: string, label: string) => ({ key, label, kind: "text" as const, filter: true });
+/** A money column that also gets the less / equal / greater amount filter on the report screen. */
+const famt = (key: string, label: string) => ({ ...money(key, label), amountFilter: true });
 const isoDay = (d: Date) => d.toLocaleDateString("en-CA");
 
 async function collectorsReport(festivalId: string, onlyCollectorId?: string): Promise<Table[]> {
@@ -97,7 +99,7 @@ async function collectorsReport(festivalId: string, onlyCollectorId?: string): P
       title: "Households to follow up",
       tab: "Follow-up",
       note: "Households that still owe money or have not made a promise. Sorted by the largest amount still to pay.",
-      cols: [ftext("collector", "Collector"), ftext("area", "Area"), text("household", "Household"), text("phone", "Phone"), money("pledge", "Promised"), money("paid", "Paid"), money("balance", "Not paid"), ftext("status", "Status")],
+      cols: [ftext("collector", "Collector"), ftext("area", "Area"), text("household", "Household"), text("phone", "Phone"), money("pledge", "Promised"), money("paid", "Paid"), famt("balance", "Not paid"), ftext("status", "Status")],
       rows: unpaidRows,
     }),
   );
@@ -116,7 +118,7 @@ async function collectorsReport(festivalId: string, onlyCollectorId?: string): P
       dateKey: "iso",
       cols: [
         text("date", "Date"), ftext("collector", "Collector"), text("household", "Household"), ftext("area", "Area"), ftext("method", "Method"),
-        text("reference", "Transaction ID / cheque no."), ftext("status", "Cheque status"), money("amount", "Amount"),
+        text("reference", "Transaction ID / cheque no."), ftext("status", "Cheque status"), famt("amount", "Amount"),
       ],
       rows: taken.map((c) => ({
         iso: isoDay(c.collectedOn),
@@ -164,7 +166,7 @@ async function pendingReport(festivalId: string): Promise<Table[]> {
   return [
     withTotals({
       title: "Households to follow up",
-      cols: [ftext("area", "Area"), text("household", "Household"), text("address", "Address"), text("phone", "Phone"), ftext("collector", "Collector"), money("pledge", "Promised"), money("paid", "Paid"), money("balance", "Not paid"), ftext("status", "Status")],
+      cols: [ftext("area", "Area"), text("household", "Household"), text("address", "Address"), text("phone", "Phone"), ftext("collector", "Collector"), money("pledge", "Promised"), money("paid", "Paid"), famt("balance", "Not paid"), ftext("status", "Status")],
       rows: pending,
     }),
   ];
@@ -184,7 +186,7 @@ async function paymentsReport(festivalId: string): Promise<Table[]> {
       dateKey: "iso",
       cols: [
         text("date", "Date"), text("household", "Household"), ftext("area", "Area"), ftext("collector", "Taken by"), ftext("method", "Method"),
-        text("reference", "Transaction ID / cheque no."), ftext("status", "Cheque status"), money("amount", "Amount"),
+        text("reference", "Transaction ID / cheque no."), ftext("status", "Cheque status"), famt("amount", "Amount"),
       ],
       rows: list.map((c) => ({
         iso: isoDay(c.collectedOn),

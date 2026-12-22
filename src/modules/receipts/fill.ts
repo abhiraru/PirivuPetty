@@ -11,12 +11,12 @@ export function receiptFill(r: { number: string; issuedAt: Date; snapshot: Recei
     number: r.number,
     date: r.issuedAt.toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Kolkata" }),
     from: s.household.name,
-    address: [s.household.address, s.household.area].filter((x) => x && x !== "-").join(", "),
+    address: s.household.address && s.household.address !== "-" ? s.household.address : "",
     words: amountInWords(s.totalPaise),
     modes,
     reference: refs.join(", "),
     remarks: n > 1 ? `Paid in ${n} instalments` : "Paid in full",
     amount: `${formatMoney(s.totalPaise).replace("₹", "")}/-`,
-    donation: `${s.festivalName} · ${s.household.area}`,
+    donation: s.note ?? "",
   };
 }

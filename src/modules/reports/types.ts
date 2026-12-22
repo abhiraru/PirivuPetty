@@ -1,5 +1,5 @@
 export type Cell = string | number | null;
-export type Col = { key: string; label: string; kind?: "money" | "int" | "text"; filter?: boolean };
+export type Col = { key: string; label: string; kind?: "money" | "int" | "text"; filter?: boolean; /** The money column the less / equal / greater amount filter reads. */ amountFilter?: boolean };
 /** `dateKey` names a hidden ISO-date field on each row that the date-range filter reads. */
 export type Table = { title: string; /** Short label for the view switch; defaults to the title. */ tab?: string; note?: string; cols: Col[]; rows: Record<string, Cell>[]; totalRow?: Record<string, Cell>; dateKey?: string };
 export type Kpi = { label: string; value: number | string; money?: boolean; hint?: string };
