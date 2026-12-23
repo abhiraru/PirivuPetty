@@ -25,7 +25,6 @@ export const ADMIN_GROUPS: NavGroup[] = [
     items: [
       { href: "/admin/reports", label: "Reports", icon: "chart" },
       { href: "/admin/audit", label: "Audit log", icon: "shield" },
-      { href: "/admin/backup", label: "Backup", icon: "download" },
       { href: "/admin/users", label: "Users", icon: "user" },
     ],
   },
